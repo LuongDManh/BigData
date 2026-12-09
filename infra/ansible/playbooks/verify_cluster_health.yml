@@ -1,0 +1,105 @@
+---
+# Verification Playbook: End-to-End Cluster Health Check (W1–W3+)
+# Checks:
+#   1. Tailscale Direct P2P & RTT < 10 ms
+#   2. K3s 6/6 nodes Ready + rack/node-role labels
+#   3. SeaweedFS fs.configure collections (bronze & lakehouse) & volume slots (when deployed)
+#   4. Lakekeeper Iceberg REST Catalog health endpoint :8181/health (when deployed)
+# Usage:
+#   ansible-playbook -i infra/ansible/inventory/hosts.ini infra/ansible/playbooks/verify_cluster_health.yml
+
+- name: "Verify Tailscale & K3s Cluster Health"
+  hosts: all
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+  tasks:
+    - name: Get Tailscale IPv4
+      ansible.builtin.command: tailscale ip -4
+      register: ts_ip_out
+      changed_when: false
+
+    - name: Store Tailscale IP fact
+      ansible.builtin.set_fact:
+        ts_ip: "{{ ts_ip_out.stdout | trim }}"
+
+    - name: Check available disk space on /data/sw (must have >= 55 GB total partition headroom)
+      ansible.builtin.shell: "df -BG {{ seaweed_data_dir }} | awk 'NR==2 {print $2, $4, $5}'"
+      register: disk_info
+      changed_when: false
+
+    - name: Report disk usage per node
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ({{ rack }}): size/avail/use% = {{ disk_info.stdout }}"
+
+- name: "Verify Control Plane, Direct P2P, SeaweedFS & Lakekeeper from vm-1"
+  hosts: k3s_server
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+  tasks:
+    - name: Verify Tailscale Direct P2P and RTT < {{ w1_max_rtt_ms }} ms
+      ansible.builtin.shell: |
+        set -euo pipefail
+        OUT=$(tailscale ping -c 3 --until-direct=true "{{ hostvars[item]['ts_ip'] }}")
+        LAST_MS=$(echo "$OUT" | grep -oE 'in [0-9]+(\.[0-9]+)?ms' | tail -n1 | grep -oE '[0-9]+(\.[0-9]+)?')
+        if [ -z "$LAST_MS" ]; then echo "ERROR: Could not parse RTT for {{ item }}" >&2; exit 1; fi
+        echo "{{ item }} -> ${LAST_MS} ms"
+        awk -v rtt="$LAST_MS" -v max="{{ w1_max_rtt_ms }}" 'BEGIN { if (rtt+0 >= max+0) exit 1 }'
+      args:
+        executable: /bin/bash
+      loop: "{{ groups['all'] | difference(['vm-1']) }}"
+      register: rtt_check
+      changed_when: false
+
+    - name: Check K3s node status & labels
+      ansible.builtin.command: kubectl get nodes -L node-role,rack,seaweed-master
+      register: k3s_nodes
+      changed_when: false
+
+    - name: Assert all expected nodes are Ready
+      ansible.builtin.assert:
+        that:
+          - "(k3s_nodes.stdout_lines | select('search', ' Ready ') | list | length) == (groups['all'] | length)"
+        fail_msg: "Not all K3s nodes are Ready:\n{{ k3s_nodes.stdout }}"
+
+    - name: Display K3s nodes
+      ansible.builtin.debug:
+        var: k3s_nodes.stdout_lines
+
+    - name: Check SeaweedFS isolated collections (bronze vs lakehouse) if deployed
+      ansible.builtin.shell: |
+        SW_POD=$(kubectl -n bdsp get pod -l app=seaweedfs-filer -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+        if [ -z "$SW_POD" ]; then
+          echo "SKIP: SeaweedFS not deployed yet (expected before W3)."
+          exit 0
+        fi
+        OUT=$(echo "fs.configure" | kubectl -n bdsp exec -i "$SW_POD" -- weed shell -master=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333)
+        echo "$OUT"
+        echo "$OUT" | grep -q "/buckets/bronze"
+        echo "$OUT" | grep -q "/buckets/lakehouse"
+      args:
+        executable: /bin/bash
+      register: sw_check
+      changed_when: false
+
+    - name: Display SeaweedFS check
+      ansible.builtin.debug:
+        var: sw_check.stdout_lines
+
+    - name: Check Lakekeeper Iceberg REST Catalog /health if deployed
+      ansible.builtin.shell: |
+        LK_POD=$(kubectl -n bdsp get pod -l app=lakekeeper -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+        if [ -z "$LK_POD" ]; then
+          echo "SKIP: Lakekeeper not deployed yet (expected before W3)."
+          exit 0
+        fi
+        curl -fsS "http://{{ ts_ip }}:8181/health" && echo " -> Lakekeeper HEALTHY"
+      args:
+        executable: /bin/bash
+      register: lk_check
+      changed_when: false
+
+    - name: Display Lakekeeper check
+      ansible.builtin.debug:
+        var: lk_check.stdout_lines

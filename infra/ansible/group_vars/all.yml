@@ -1,0 +1,21 @@
+# Global non-secret cluster parameters (aligned with implementation_plan.md v5)
+cluster_datacenter: "oci-asia"
+tailscale_tag: "tag:bdsp-node"
+tailscale_udp_port: 41641
+w1_max_rtt_ms: 10.0
+
+# Pinned K3s ARM64 release
+k3s_version: "v1.31.4+k3s1"
+
+# Standard local data directories on 100 GB Boot Volumes
+seaweed_data_dir: "/data/sw"
+spark_local_dir: "/data/spark-local"
+clickhouse_data_dir: "/data/clickhouse"
+prometheus_data_dir: "/data/prometheus"
+replay_buffer_dir: "/data/replay"
+kafka_data_dir: "/data/kafka"
+postgres_data_dir: "/data/postgres"
+backup_dir: "/data/backups"
+
+# Off-account backup retention (days)
+backup_retention_days: 7

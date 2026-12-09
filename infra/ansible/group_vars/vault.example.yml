@@ -1,0 +1,10 @@
+# Copy to vault.yml and encrypt with:
+#   ansible-vault encrypt infra/ansible/group_vars/vault.yml
+# Never commit plaintext secrets to Git!
+
+tailscale_auth_key: "tskey-auth-REPLACE_WITH_TAGGED_KEY"
+backup_ssh_public_key: "ssh-ed25519 AAAA_REPLACE_WITH_PUBLIC_KEY bdsp-backup@vm-1"
+backup_ssh_private_key_content: |
+  -----BEGIN OPENSSH PRIVATE KEY-----
+  REPLACE_WITH_DEDICATED_BACKUP_KEY_FOR_VM1_TO_VM2_VM5
+  -----END OPENSSH PRIVATE KEY-----

@@ -1,0 +1,30 @@
+# Secrets & local environment
+.env
+*.vault.yml
+!*.example.yml
+!*.example.ini
+infra/ansible/inventory/hosts.ini
+infra/ansible/kubeconfig.yaml
+infra/ansible/group_vars/vault.yml
+*.pem
+*.key
+
+# Python & PySpark
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Local benchmark / experiment artifacts
+experiments/results/*.csv
+experiments/results/*.png
+experiments/results/*.json
+data/
+tmp/
+.DS_Store
+LT/
+*.md

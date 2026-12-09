@@ -1,0 +1,235 @@
+# Apache Spark 3.5.3 Standalone Cluster on K3s ARM64 (aligned with implementation_plan.md v5)
+# - Spark Master on vm-1 (256Mi–384Mi RAM)
+# - 4 Dedicated Spark Workers on vm-3..vm-6 (hostNetwork: true, 2 cores, 6.5G heap + 1G overhead = 7.5G limit,
+#   preserving ~3.4 GB OS Page Cache per VM; easily scaled 1 -> 2 -> 4 via `kubectl scale statefulset spark-worker`)
+# - Spark Streaming Driver Deployment on vm-1 (1.2G RAM, restartPolicy: Always) for Exp 5B Kill-Driver recovery
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-master
+  namespace: bdsp
+spec:
+  selector:
+    app: spark-master
+  ports:
+    - name: spark
+      port: 7077
+      targetPort: 7077
+    - name: webui
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-master
+  namespace: bdsp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spark-master
+  template:
+    metadata:
+      labels:
+        app: spark-master
+    spec:
+      nodeSelector:
+        node-role: control
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: spark-master
+          image: bdsp/spark-lakehouse:3.5.3-arm64
+          imagePullPolicy: IfNotPresent
+          command: ["/opt/spark/bin/spark-class"]
+          args:
+            - "org.apache.spark.deploy.master.Master"
+            - "--host"
+            - "$(HOST_IP)"
+            - "--port"
+            - "7077"
+            - "--webui-port"
+            - "8080"
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: SPARK_DAEMON_MEMORY
+              value: "256m"
+          ports:
+            - containerPort: 7077
+              name: spark
+            - containerPort: 8080
+              name: webui
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "400m"
+              memory: "384Mi"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: spark-worker
+  namespace: bdsp
+spec:
+  serviceName: spark-worker
+  replicas: 4
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: spark-worker
+  template:
+    metadata:
+      labels:
+        app: spark-worker
+    spec:
+      nodeSelector:
+        node-role: worker
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: spark-worker
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: spark-worker
+          image: bdsp/spark-lakehouse:3.5.3-arm64
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              MASTER_IP=$(getent hosts spark-master.bdsp.svc.cluster.local | awk '{print $1}' | head -n1)
+              exec /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker \
+                "spark://${MASTER_IP}:7077" \
+                --host "${HOST_IP}" \
+                --cores 2 \
+                --memory 6500m \
+                --webui-port 8081 \
+                --work-dir /data/spark-local
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: SPARK_LOCAL_DIRS
+              value: "/data/spark-local"
+            - name: SPARK_DAEMON_MEMORY
+              value: "256m"
+          ports:
+            - containerPort: 8081
+              name: webui
+          resources:
+            requests:
+              cpu: "1500m"
+              memory: "7000Mi"
+            limits:
+              cpu: "1900m"
+              memory: "7680Mi"
+          volumeMounts:
+            - name: spark-local
+              mountPath: /data/spark-local
+      volumes:
+        - name: spark-local
+          hostPath:
+            path: /data/spark-local
+            type: DirectoryOrCreate
+---
+# Streaming Driver Deployment on vm-1 (1.2 GiB RAM, restartPolicy: Always)
+# Replicas default to 0 until W6/W7 MVP; scale to 1 to start speed layer.
+# During Exp 5B, deleting this Pod triggers K8s automatic restart & S3 Checkpoint recovery.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-streaming-driver
+  namespace: bdsp
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: spark-streaming-driver
+  template:
+    metadata:
+      labels:
+        app: spark-streaming-driver
+    spec:
+      nodeSelector:
+        node-role: control
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Always
+      containers:
+        - name: streaming-driver
+          image: bdsp/spark-lakehouse:3.5.3-arm64
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              MASTER_IP=$(getent hosts spark-master.bdsp.svc.cluster.local | awk '{print $1}' | head -n1)
+              exec /opt/spark/bin/spark-submit \
+                --master "spark://${MASTER_IP}:7077" \
+                --driver-memory 1024m \
+                --executor-memory 4g \
+                --executor-cores 2 \
+                --conf spark.driver.host="${HOST_IP}" \
+                --conf spark.driver.bindAddress="${HOST_IP}" \
+                --conf spark.sql.shuffle.partitions=8 \
+                /opt/bdsp/src/processing/stream_speed_layer.py
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: S3_ENDPOINT
+              value: "http://seaweedfs-s3.bdsp.svc.cluster.local:8333"
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_SECRET_KEY
+            - name: LAKEKEEPER_URI
+              value: "http://lakekeeper.bdsp.svc.cluster.local:8181/catalog"
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka.bdsp.svc.cluster.local:9092"
+            - name: CLICKHOUSE_HOST
+              value: "clickhouse.bdsp.svc.cluster.local"
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_USER
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_PASSWORD
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "1024Mi"
+            limits:
+              cpu: "800m"
+              memory: "1280Mi"
+          volumeMounts:
+            - name: bdsp-code
+              mountPath: /opt/bdsp
+      volumes:
+        - name: bdsp-code
+          hostPath:
+            path: /opt/bdsp
+            type: DirectoryOrCreate

@@ -1,0 +1,355 @@
+# SeaweedFS Tiered S3 Cluster (aligned with implementation_plan.md v5)
+# - 3 Raft Masters pinned across all 3 OCI accounts (seaweed-master=true: vm-1, vm-2, vm-5)
+# - volumeSizeLimitMB=2048 (2 GB/volume) + reduced volume_growth for 65 GB/node disks
+# - 6 Volume Servers (DaemonSet, hostNetwork: true, -max=30, --dataCenter=oci-asia, --rack=acc1|acc2|acc3)
+# - Filer backed by PostgreSQL 16 + S3 Gateway (:8333)
+# - Init Job running `weed shell` -> `fs.configure -apply` isolating:
+#     * s3://bronze    (collection=bronze,    replication=000 -> sealed EC 10+4 + ec.balance)
+#     * s3://lakehouse (collection=lakehouse, replication=010 -> 2x cross-account hot data)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seaweedfs-config
+  namespace: bdsp
+data:
+  master.toml: |
+    [master.volume_growth]
+    # Reduced pre-allocation counts for 65 GB/node disks (30 x 2 GB slots per node)
+    copy_1 = 2
+    copy_2 = 2
+    copy_3 = 1
+    copy_other = 1
+    threshold = 0.90
+
+  filer.toml: |
+    [postgres2]
+    enabled = true
+    createTable = """
+      CREATE TABLE IF NOT EXISTS "%s" (
+        dirhash     BIGINT,
+        name        VARCHAR(65535),
+        directory   VARCHAR(65535),
+        meta        bytea,
+        PRIMARY KEY (dirhash, name)
+      );
+    """
+    hostname = "postgres.bdsp.svc.cluster.local"
+    port = 5432
+    username = "postgres"
+    password = "${POSTGRES_PASSWORD}"
+    database = "seaweedfs_filer"
+    schema = ""
+    sslmode = "disable"
+    connection_max_idle = 10
+    connection_max_open = 40
+    connection_max_lifetime_seconds = 300
+
+  s3-config.json: |
+    {
+      "identities": [
+        {
+          "name": "bdsp-admin",
+          "credentials": [
+            {
+              "accessKey": "${S3_ACCESS_KEY}",
+              "secretKey": "${S3_SECRET_KEY}"
+            }
+          ],
+          "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs-master-hl
+  namespace: bdsp
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: seaweedfs-master
+  ports:
+    - name: http
+      port: 9333
+      targetPort: 9333
+    - name: grpc
+      port: 19333
+      targetPort: 19333
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs-master
+  namespace: bdsp
+spec:
+  serviceName: seaweedfs-master-hl
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: seaweedfs-master
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-master
+    spec:
+      nodeSelector:
+        seaweed-master: "true"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: seaweedfs-master
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: master
+          image: chrislusf/seaweedfs:3.79
+          imagePullPolicy: IfNotPresent
+          args:
+            - "master"
+            - "-ip=$(POD_NAME).seaweedfs-master-hl.bdsp.svc.cluster.local"
+            - "-port=9333"
+            - "-mdir=/data/master"
+            - "-volumeSizeLimitMB=2048"
+            - "-defaultReplication=010"
+            - "-peers=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          ports:
+            - containerPort: 9333
+              name: http
+            - containerPort: 19333
+              name: grpc
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: master-data
+              mountPath: /data/master
+            - name: config
+              mountPath: /etc/seaweedfs/master.toml
+              subPath: master.toml
+      volumes:
+        - name: master-data
+          hostPath:
+            path: /data/sw/master
+            type: DirectoryOrCreate
+        - name: config
+          configMap:
+            name: seaweedfs-config
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: seaweedfs-volume
+  namespace: bdsp
+spec:
+  selector:
+    matchLabels:
+      app: seaweedfs-volume
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-volume
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: volume
+          image: chrislusf/seaweedfs:3.79
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              case "${NODE_NAME}" in
+                vm-1|vm-3) RACK="acc1" ;;
+                vm-2|vm-4) RACK="acc2" ;;
+                vm-5|vm-6) RACK="acc3" ;;
+                *) RACK="acc1" ;;
+              esac
+              mkdir -p /data/sw/volumes
+              exec weed volume \
+                -ip="${HOST_IP}" \
+                -port=8082 \
+                -dir=/data/sw/volumes \
+                -max=30 \
+                -dataCenter=oci-asia \
+                -rack="${RACK}" \
+                -mserver="seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+          ports:
+            - containerPort: 8082
+              name: http
+            - containerPort: 18082
+              name: grpc
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "640Mi"
+          volumeMounts:
+            - name: sw-volumes
+              mountPath: /data/sw
+      volumes:
+        - name: sw-volumes
+          hostPath:
+            path: /data/sw
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs-s3
+  namespace: bdsp
+spec:
+  selector:
+    app: seaweedfs-filer
+  ports:
+    - name: s3
+      port: 8333
+      targetPort: 8333
+    - name: filer-http
+      port: 8888
+      targetPort: 8888
+    - name: filer-grpc
+      port: 18888
+      targetPort: 18888
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs-filer
+  namespace: bdsp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: seaweedfs-filer
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-filer
+    spec:
+      nodeSelector:
+        node-role: control
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        - name: render-config
+          image: alpine:3.20
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              apk add --no-cache gettext >/dev/null
+              envsubst < /tpl/filer.toml > /rendered/filer.toml
+              envsubst < /tpl/s3-config.json > /rendered/s3-config.json
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_PASSWORD
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_SECRET_KEY
+          volumeMounts:
+            - name: config-tpl
+              mountPath: /tpl
+            - name: rendered-config
+              mountPath: /rendered
+      containers:
+        - name: filer-s3
+          image: chrislusf/seaweedfs:3.79
+          imagePullPolicy: IfNotPresent
+          args:
+            - "filer"
+            - "-master=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+            - "-ip=$(HOST_IP)"
+            - "-port=8888"
+            - "-s3"
+            - "-s3.port=8333"
+            - "-s3.config=/etc/seaweedfs/s3-config.json"
+            - "-defaultReplicaPlacement=010"
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+          ports:
+            - containerPort: 8333
+              name: s3
+            - containerPort: 8888
+              name: filer-http
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          volumeMounts:
+            - name: rendered-config
+              mountPath: /etc/seaweedfs
+      volumes:
+        - name: config-tpl
+          configMap:
+            name: seaweedfs-config
+        - name: rendered-config
+          emptyDir: {}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seaweedfs-init-collections
+  namespace: bdsp
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init-fs-configure
+          image: chrislusf/seaweedfs:3.79
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              MASTER="seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+              FILER="seaweedfs-s3.bdsp.svc.cluster.local:8888"
+              echo "Waiting for SeaweedFS Filer..."
+              until wget -q -O /dev/null "http://${FILER}/"; do sleep 3; done
+              weed shell -master="${MASTER}" -filer="${FILER}" <<'EOF'
+              s3.bucket.create -name=bronze
+              s3.bucket.create -name=lakehouse
+              fs.configure -locationPrefix=/buckets/bronze -collection=bronze -replication=000 -apply
+              fs.configure -locationPrefix=/buckets/lakehouse -collection=lakehouse -replication=010 -apply
+              fs.configure
+              EOF
+              echo "OK: Isolated collections bronze (rep=000 -> EC 10+4) and lakehouse (rep=010) configured."

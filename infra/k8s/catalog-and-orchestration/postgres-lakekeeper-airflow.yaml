@@ -1,0 +1,261 @@
+# Control Plane Data Services on vm-1 (Accepted Control-Plane SPOF, backed up every 6h to vm-2 & vm-5):
+# - PostgreSQL 16 (shared by SeaweedFS Filer, Lakekeeper Iceberg REST Catalog, Airflow)
+# - Lakekeeper (quay.io/lakekeeper/catalog, Rust ARM64 native Iceberg REST Catalog on :8181)
+# - Apache Airflow (LocalExecutor)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-sql
+  namespace: bdsp
+data:
+  01-create-dbs.sql: |
+    CREATE DATABASE seaweedfs_filer;
+    CREATE DATABASE lakekeeper;
+    CREATE DATABASE airflow;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: bdsp
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: bdsp
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      nodeSelector:
+        node-role: control
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          volumeMounts:
+            - name: pg-data
+              mountPath: /var/lib/postgresql/data
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: pg-data
+          hostPath:
+            path: /data/postgres
+            type: DirectoryOrCreate
+        - name: init-sql
+          configMap:
+            name: postgres-init-sql
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lakekeeper
+  namespace: bdsp
+spec:
+  selector:
+    app: lakekeeper
+  ports:
+    - name: http
+      port: 8181
+      targetPort: 8181
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lakekeeper
+  namespace: bdsp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lakekeeper
+  template:
+    metadata:
+      labels:
+        app: lakekeeper
+    spec:
+      nodeSelector:
+        node-role: control
+      initContainers:
+        - name: migrate
+          image: quay.io/lakekeeper/catalog:v0.7.3
+          imagePullPolicy: IfNotPresent
+          args: ["migrate"]
+          env:
+            - name: PG_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_PASSWORD
+            - name: LAKEKEEPER__PG_DATABASE_URL_READ
+              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+            - name: LAKEKEEPER__PG_DATABASE_URL_WRITE
+              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+            - name: LAKEKEEPER__PG_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: LAKEKEEPER_PG_ENCRYPTION_KEY
+      containers:
+        - name: lakekeeper
+          image: quay.io/lakekeeper/catalog:v0.7.3
+          imagePullPolicy: IfNotPresent
+          args: ["serve"]
+          env:
+            - name: PG_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_PASSWORD
+            - name: LAKEKEEPER__PG_DATABASE_URL_READ
+              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+            - name: LAKEKEEPER__PG_DATABASE_URL_WRITE
+              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+            - name: LAKEKEEPER__PG_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: LAKEKEEPER_PG_ENCRYPTION_KEY
+            - name: LAKEKEEPER__BASE_URI
+              value: "http://lakekeeper.bdsp.svc.cluster.local:8181"
+            - name: RUST_LOG
+              value: "info"
+          ports:
+            - containerPort: 8181
+              hostPort: 8181
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8181
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: airflow-webserver
+  namespace: bdsp
+spec:
+  selector:
+    app: airflow
+  ports:
+    - name: http
+      port: 8088
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: airflow
+  namespace: bdsp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: airflow
+  template:
+    metadata:
+      labels:
+        app: airflow
+    spec:
+      nodeSelector:
+        node-role: control
+      containers:
+        - name: airflow-standalone
+          image: apache/airflow:2.10.4-python3.11
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              airflow db migrate
+              airflow users create --username admin --firstname BDSP --lastname Admin --role Admin --email admin@hust.edu.vn --password "${AIRFLOW_ADMIN_PASS}" || true
+              airflow scheduler &
+              exec airflow webserver --port 8080 --workers 2
+          env:
+            - name: PG_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_PASSWORD
+            - name: AIRFLOW_ADMIN_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: GRAFANA_ADMIN_PASSWORD
+            - name: AIRFLOW__CORE__EXECUTOR
+              value: "LocalExecutor"
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              value: "postgresql+psycopg2://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/airflow"
+            - name: AIRFLOW__CORE__LOAD_EXAMPLES
+              value: "False"
+            - name: AIRFLOW__WEBSERVER__WORKERS
+              value: "2"
+          ports:
+            - containerPort: 8080
+              name: web
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "768Mi"
+            limits:
+              cpu: "800m"
+              memory: "1600Mi"
+          volumeMounts:
+            - name: dags-src
+              mountPath: /opt/airflow/dags
+      volumes:
+        - name: dags-src
+          hostPath:
+            path: /opt/bdsp/dags
+            type: DirectoryOrCreate

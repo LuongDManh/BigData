@@ -1,0 +1,9 @@
+boto3==1.35.90
+botocore==1.35.90
+requests==2.32.3
+confluent-kafka==2.6.1
+lz4==4.3.3
+clickhouse-connect==0.8.9
+python-dotenv==1.0.1
+pyspark==3.5.3
+pytest==8.3.4

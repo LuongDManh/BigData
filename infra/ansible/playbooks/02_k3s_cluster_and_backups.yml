@@ -1,0 +1,192 @@
+---
+# Playbook 02: K3s Multi-Node ARM64 Cluster over Tailscale (--vpn-auth), Node Labeling,
+#              Kubeconfig Export, and 6-Hour Off-Account Metadata Backup CronJob (vm-1 -> vm-2 & vm-5).
+# Run in late W2 after W1 Gates pass.
+# Usage:
+#   ansible-playbook -i infra/ansible/inventory/hosts.ini \
+#     infra/ansible/playbooks/02_k3s_cluster_and_backups.yml --ask-vault-pass
+
+- name: "Step 1: Discover Tailscale IPs on all 6 nodes"
+  hosts: all
+  become: true
+  tasks:
+    - name: Query tailscale0 IPv4 address
+      ansible.builtin.command: tailscale ip -4
+      register: ts_ip_raw
+      changed_when: false
+
+    - name: Save node Tailscale IP
+      ansible.builtin.set_fact:
+        ts_ip: "{{ ts_ip_raw.stdout | trim }}"
+
+- name: "Step 2: Install K3s Server (Control Plane) on vm-1 with Tailscale --vpn-auth"
+  hosts: k3s_server
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/vault.yml
+  tasks:
+    - name: Install K3s Server pinned to {{ k3s_version }}
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | \
+          INSTALL_K3S_VERSION="{{ k3s_version }}" \
+          INSTALL_K3S_EXEC="server \
+            --vpn-auth=name=tailscale,joinKey={{ tailscale_auth_key }} \
+            --node-ip={{ ts_ip }} \
+            --advertise-address={{ ts_ip }} \
+            --tls-san={{ ts_ip }} \
+            --disable=traefik \
+            --write-kubeconfig-mode=644" sh -
+      args:
+        creates: /usr/local/bin/k3s
+      no_log: true
+
+    - name: Wait for K3s API server to be ready on port 6443
+      ansible.builtin.wait_for:
+        host: "{{ ts_ip }}"
+        port: 6443
+        timeout: 120
+
+    - name: Read K3s cluster join token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token_b64
+
+    - name: Export cluster join token fact
+      ansible.builtin.set_fact:
+        k3s_node_token: "{{ k3s_token_b64.content | b64decode | trim }}"
+      no_log: true
+
+- name: "Step 3: Join K3s Agents (vm-2..vm-6) via Tailscale"
+  hosts: k3s_agents
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/vault.yml
+  tasks:
+    - name: Install K3s Agent and join vm-1 over Tailscale
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | \
+          INSTALL_K3S_VERSION="{{ k3s_version }}" \
+          K3S_URL="https://{{ hostvars['vm-1']['ts_ip'] }}:6443" \
+          K3S_TOKEN="{{ hostvars['vm-1']['k3s_node_token'] }}" \
+          INSTALL_K3S_EXEC="agent \
+            --vpn-auth=name=tailscale,joinKey={{ tailscale_auth_key }} \
+            --node-ip={{ ts_ip }}" sh -
+      args:
+        creates: /usr/local/bin/k3s-agent-uninstall.sh
+      no_log: true
+
+- name: "Step 4: Label Nodes for Fault-Domain Affinity & Fetch Kubeconfig"
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Wait until all 6 nodes report Ready
+      ansible.builtin.shell: |
+        READY=$(kubectl get nodes --no-headers | awk '$2=="Ready"' | wc -l)
+        test "$READY" -eq "{{ groups['all'] | length }}"
+      retries: 20
+      delay: 10
+      register: nodes_ready
+      until: nodes_ready.rc == 0
+      changed_when: false
+
+    - name: Apply node-role, rack, oci-account & seaweed-master labels
+      ansible.builtin.command: >
+        kubectl label node {{ item }}
+        node-role={{ hostvars[item]['node_role'] }}
+        rack={{ hostvars[item]['rack'] }}
+        oci-account={{ hostvars[item]['oci_account'] }}
+        seaweed-master={{ hostvars[item]['seaweed_master'] | lower }}
+        --overwrite
+      loop: "{{ groups['all'] }}"
+      changed_when: false
+
+    - name: Create bdsp namespace
+      ansible.builtin.command: kubectl create namespace bdsp --dry-run=client -o yaml
+      register: ns_yaml
+      changed_when: false
+
+    - name: Apply bdsp namespace
+      ansible.builtin.command: kubectl apply -f -
+      args:
+        stdin: "{{ ns_yaml.stdout }}"
+      changed_when: false
+
+    - name: Generate external kubeconfig using vm-1 Tailscale IP
+      ansible.builtin.shell: |
+        sed "s/127\.0\.0\.1/{{ ts_ip }}/g" /etc/rancher/k3s/k3s.yaml > /tmp/bdsp-kubeconfig.yaml
+        chmod 600 /tmp/bdsp-kubeconfig.yaml
+      changed_when: false
+
+    - name: Fetch kubeconfig to local controller (git-ignored)
+      ansible.builtin.fetch:
+        src: /tmp/bdsp-kubeconfig.yaml
+        dest: ../kubeconfig.yaml
+        flat: true
+
+- name: "Step 5a: Authorize backup SSH public key on off-account targets (vm-2 & vm-5)"
+  hosts: backup_targets
+  become: true
+  vars_files:
+    - ../group_vars/vault.yml
+  tasks:
+    - name: Add vm-1 backup public key to ubuntu authorized_keys
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        state: present
+        key: "{{ backup_ssh_public_key }}"
+
+- name: "Step 5b: Configure 6-Hour Off-Account Metadata Backup (vm-1 -> vm-2 & vm-5)"
+  hosts: k3s_server
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/vault.yml
+  tasks:
+    - name: Install dedicated SSH key for off-account backup sync
+      ansible.builtin.copy:
+        dest: /root/.ssh/bdsp_backup_ed25519
+        content: "{{ backup_ssh_private_key_content }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Deploy 6-hour atomic backup script (PostgreSQL + K3s SQLite state)
+      ansible.builtin.copy:
+        dest: /usr/local/bin/bdsp-backup.sh
+        mode: "0750"
+        content: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          TS=$(date -u +"%Y%m%dT%H%M%SZ")
+          LOCAL_DIR="{{ backup_dir }}/${TS}"
+          mkdir -p "${LOCAL_DIR}"
+
+          # 1. Atomic snapshot of K3s SQLite control-plane state
+          if [ -f /var/lib/rancher/k3s/server/db/state.db ]; then
+            sqlite3 /var/lib/rancher/k3s/server/db/state.db ".backup '${LOCAL_DIR}/k3s-state.db'"
+            gzip -f "${LOCAL_DIR}/k3s-state.db"
+          fi
+
+          # 2. Dump PostgreSQL (SeaweedFS Filer + Lakekeeper Catalog + Airflow DB) if running
+          PG_POD=$(kubectl -n bdsp get pod -l app=postgres -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+          if [ -n "${PG_POD}" ]; then
+            kubectl -n bdsp exec "${PG_POD}" -- pg_dumpall -U postgres | gzip > "${LOCAL_DIR}/postgres-all.sql.gz"
+          fi
+
+          # 3. Sync off-account to vm-2 (Account 2) and vm-5 (Account 3) over Tailscale
+          for TARGET_IP in "{{ hostvars['vm-2']['ts_ip'] }}" "{{ hostvars['vm-5']['ts_ip'] }}"; do
+            rsync -az -e "ssh -i /root/.ssh/bdsp_backup_ed25519 -o StrictHostKeyChecking=no" \
+              "${LOCAL_DIR}" "{{ ansible_user }}@${TARGET_IP}:{{ backup_dir }}/" || \
+              echo "WARN: Backup sync to ${TARGET_IP} failed at ${TS}" >&2
+          done
+
+          # 4. Prune local backups older than {{ backup_retention_days }} days
+          find "{{ backup_dir }}" -mindepth 1 -maxdepth 1 -type d -mtime +{{ backup_retention_days }} -exec rm -rf {} +
+
+    - name: Schedule 6-hour backup cron job (RPO <= 6h for Accepted SPOF vm-1)
+      ansible.builtin.cron:
+        name: "BDSP 6-hour Postgres & K3s off-account backup"
+        minute: "15"
+        hour: "*/6"
+        job: "/usr/local/bin/bdsp-backup.sh >> /var/log/bdsp-backup.log 2>&1"
