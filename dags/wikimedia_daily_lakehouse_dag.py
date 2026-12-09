@@ -70,7 +70,8 @@ with DAG(
         task_id="gold_and_clickhouse_sync",
         bash_command=(
             f"{SPARK_EXEC} /opt/bdsp/src/processing/batch_silver_to_gold.py "
-            "--export-start-ts '{{ ds }} 00:00:00' --cutoff-ts '{{ next_ds }} 00:00:00'"
+            "--export-start-ts '{{ ds }} 00:00:00' "
+            "--cutoff-ts '{{ var.value.get(\"lambda_cutoff_ts\", next_ds + \" 00:00:00\") }}'"
         ),
     )
 

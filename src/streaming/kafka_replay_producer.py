@@ -159,7 +159,9 @@ def _worker_replay_shard(
     topic: str,
     speedup: float,
     bench_only: bool,
-) -> Tuple[int, float]:
+    hour_barrier: mp.synchronize.Barrier,
+    result_queue: mp.Queue,
+) -> None:
     from confluent_kafka import Producer
 
     producer = Producer(
@@ -189,17 +191,21 @@ def _worker_replay_shard(
             payload = line[:tab_last]
             lang_b = line[tab_last + 1 :]
 
-            if speedup > 0 and not bench_only:
-                if current_hour is None:
-                    current_hour = event_hour
-                    hour_start_wall = time.perf_counter()
-                elif event_hour != current_hour:
+            if current_hour is None:
+                current_hour = event_hour
+                hour_start_wall = time.perf_counter()
+            elif event_hour != current_hour:
+                # Barrier across all shards at every hour boundary prevents inter-shard
+                # event-time skew from exceeding Spark's 2-hour watermark (guarantees diff == 0).
+                producer.flush(30)
+                hour_barrier.wait()
+                if speedup > 0 and not bench_only:
                     target_sec = 3600.0 / speedup
                     elapsed = time.perf_counter() - hour_start_wall
                     if elapsed < target_sec:
                         time.sleep(target_sec - elapsed)
-                    current_hour = event_hour
-                    hour_start_wall = time.perf_counter()
+                current_hour = event_hour
+                hour_start_wall = time.perf_counter()
 
             cols = payload.split(b"\t")
             title_b = cols[2] if len(cols) >= 3 else payload
@@ -216,7 +222,8 @@ def _worker_replay_shard(
                 producer.poll(0)
 
     producer.flush(60)
-    return sent, time.perf_counter() - t0
+    hour_barrier.wait()
+    result_queue.put((sent, time.perf_counter() - t0))
 
 
 def inject_late_events(bootstrap_servers: str, topic: str, reference_hour: str) -> None:
@@ -274,12 +281,21 @@ def main() -> int:
         return 1
 
     t_wall0 = time.perf_counter()
-    with mp.Pool(processes=len(shards)) as pool:
-        results = pool.starmap(
-            _worker_replay_shard,
-            [(s, args.bootstrap_servers, args.topic, args.speedup, args.bench_only) for s in shards],
+    hour_barrier = mp.Barrier(len(shards))
+    result_queue: mp.Queue = mp.Queue()
+    procs = [
+        mp.Process(
+            target=_worker_replay_shard,
+            args=(s, args.bootstrap_servers, args.topic, args.speedup, args.bench_only, hour_barrier, result_queue),
         )
+        for s in shards
+    ]
+    for proc in procs:
+        proc.start()
+    for proc in procs:
+        proc.join()
 
+    results = [result_queue.get() for _ in shards]
     wall_s = time.perf_counter() - t_wall0
     total_sent = sum(r[0] for r in results)
     logger.info("Replay finished: total_records=%d wall_sec=%.2f rate=%.0f rec/s", total_sent, wall_s, total_sent / max(wall_s, 1e-6))
