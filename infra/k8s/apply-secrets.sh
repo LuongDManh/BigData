@@ -25,6 +25,7 @@ kubectl -n bdsp create secret generic bdsp-secrets \
   --from-literal=CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD}" \
   --from-literal=GRAFANA_ADMIN_USER="${GRAFANA_ADMIN_USER}" \
   --from-literal=GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD}" \
+  --from-literal=AIRFLOW_ADMIN_PASSWORD="${AIRFLOW_ADMIN_PASSWORD}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 echo "OK: Applied bdsp-secrets to namespace bdsp."

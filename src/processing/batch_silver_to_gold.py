@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Batch Silver -> Gold Analytics & ClickHouse Batch Serving Export (aligned with v5).
-Produces:
-  1. lakehouse.gold.project_traffic_hourly        (100% Silver rows, unfiltered)
-  2. lakehouse.gold.longtail_distribution         (2-stage monthly->global Zipf/CCDF/Gini)
-  3. lakehouse.gold.hourly_page_baselines_pre_T   (STRICTLY < cutoff_T, no look-ahead!)
-  4. lakehouse.gold.page_hourly_attention         (Z_diurnal, R, is_suspected_scraper on Candidate Pages)
-  5. lakehouse.gold.page_daily_attention          (Z_daily for Sustained Attention)
-  6. lakehouse.gold.page_attention_profiles       (short_lived / sustained / recurring via dense ACF >= 48h)
-  7. [Optional --enable-langlinks] lakehouse.gold.multilingual_correlations (en <-> vi lag r(delta_tau))
-Exports finalized (< cutoff_T) rows to ClickHouse `serving.batch_project_traffic_hourly`
-and `serving.batch_pageviews_filtered` (applying deterministic SinkPredicate), then advances cutoff_T.
+Batch Silver -> Gold Analytics & Idempotent ClickHouse Serving Export (aligned with v5).
+Includes:
+  - Complete mathematical classification rules:
+      * Short-lived Burst: peak_hourly_views >= V_min(lang), peak_z >= 3.5, peak_R >= 5.0,
+        1 <= hours_above_z2 <= 48, and half-life tau_1/2 <= 24h.
+      * Sustained Attention: max_consecutive_days_z2 >= 3 (gaps-and-islands) AND top 1% excess views.
+      * Recurring Attention: (acf_168h >= 0.45 OR acf_24h >= 0.60) AND peak_to_cycle_mean_ratio < 2.5.
+  - Idempotent ClickHouse export (clears target range / truncates summary tables before insert so
+    daily Airflow runs NEVER duplicate history or double-count Batch MV!).
+  - Exports `page_attention_profiles` to ClickHouse so Grafana Panel 7 is populated.
+  - Optional `--enable-langlinks` Stretch Goal computing en <-> vi lag cross-correlation r(delta_tau).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import argparse
 import logging
 import os
 
+import clickhouse_connect
 from pyspark.sql import DataFrame, SparkSession, Window, functions as F
 
 from src.processing.common_transforms import (
@@ -26,6 +27,8 @@ from src.processing.common_transforms import (
     D_MIN_VI,
     V_MIN_EN,
     V_MIN_VI,
+    V_SINK_EN,
+    V_SINK_VI,
     apply_sink_filter,
     compute_daily_z_score,
     compute_diurnal_z_score,
@@ -51,6 +54,15 @@ def clickhouse_jdbc_props() -> tuple[str, dict[str, str]]:
     return url, props
 
 
+def make_ch_client():
+    return clickhouse_connect.get_client(
+        host=os.getenv("CLICKHOUSE_HOST", "clickhouse.bdsp.svc.cluster.local"),
+        port=int(os.getenv("CLICKHOUSE_HTTP_PORT", "8123")),
+        username=os.getenv("CLICKHOUSE_USER", "bdsp_admin"),
+        password=os.getenv("CLICKHOUSE_PASSWORD", ""),
+    )
+
+
 def build_project_traffic_hourly(silver_df: DataFrame) -> DataFrame:
     return silver_df.groupBy("event_hour", "event_date", "lang", "access_type").agg(
         F.sum("view_count").cast("bigint").alias("total_views"),
@@ -59,7 +71,6 @@ def build_project_traffic_hourly(silver_df: DataFrame) -> DataFrame:
 
 
 def build_longtail_two_stage(silver_df: DataFrame) -> DataFrame:
-    """Two-stage aggregation (monthly partial sum -> global sum) to avoid full-period shuffle overflow."""
     monthly_partial = (
         silver_df.filter(~F.col("is_system_page"))
         .withColumn("ym", F.date_format("event_date", "yyyy-MM"))
@@ -83,12 +94,12 @@ def build_longtail_two_stage(silver_df: DataFrame) -> DataFrame:
 
 
 def select_candidate_pages(pivoted_df: DataFrame) -> DataFrame:
-    """Candidate Pages filter reducing >15M long-tail pages down to ~250k-350k active pages."""
+    """Aligns candidate floor with V_SINK (100/10) so every ClickHouse-eligible page has a pre-T baseline."""
     hourly_hits = pivoted_df.filter(
         (~F.col("is_system_page"))
         & (
-            ((F.col("lang") == "en") & (F.col("total_views") >= V_MIN_EN))
-            | ((F.col("lang") == "vi") & (F.col("total_views") >= V_MIN_VI))
+            ((F.col("lang") == "en") & (F.col("total_views") >= V_SINK_EN))
+            | ((F.col("lang") == "vi") & (F.col("total_views") >= V_SINK_VI))
         )
     ).select("lang", "page_title")
 
@@ -107,11 +118,6 @@ def select_candidate_pages(pivoted_df: DataFrame) -> DataFrame:
 
 
 def compute_baselines_pre_t(pivoted_df: DataFrame, cutoff_ts: str) -> DataFrame:
-    """
-    STRICTLY < cutoff_T (zero look-ahead leakage!).
-    Computes 14-day diurnal baseline (mu_14d, sigma_14d) per (lang, page_title, hour_of_day)
-    using the 14 days immediately preceding cutoff_T.
-    """
     pre_t = pivoted_df.filter(
         (F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts)))
         & (F.col("event_hour") >= F.to_timestamp(F.lit(cutoff_ts)) - F.expr("INTERVAL 14 DAYS"))
@@ -138,7 +144,6 @@ def compute_hourly_and_daily_attention(pivoted_df: DataFrame) -> tuple[DataFrame
         .withColumn("epoch_sec", F.unix_timestamp("event_hour"))
     )
 
-    # 14-day rolling same-hour-of-day baseline (strictly preceding 14 days)
     w_diurnal_14d = (
         Window.partitionBy("lang", "page_title", "hour_of_day")
         .orderBy("epoch_sec")
@@ -164,10 +169,12 @@ def compute_hourly_and_daily_attention(pivoted_df: DataFrame) -> tuple[DataFrame
         .drop("epoch_sec")
     )
 
-    # Daily Z_daily for Sustained Attention (>= 3 consecutive days)
     daily_base = (
         cand_hourly.groupBy("lang", "page_title", "event_date")
-        .agg(F.sum("total_views").cast("bigint").alias("day_views"))
+        .agg(
+            F.sum("total_views").cast("bigint").alias("day_views"),
+            F.max("total_views").cast("bigint").alias("day_peak_hourly"),
+        )
         .withColumn("day_epoch", F.unix_timestamp(F.col("event_date").cast("timestamp")))
     )
     w_day_14d = (
@@ -186,10 +193,6 @@ def compute_hourly_and_daily_attention(pivoted_df: DataFrame) -> tuple[DataFrame
 
 
 def compute_dense_acf_recurring(spark: SparkSession, hourly_att: DataFrame) -> DataFrame:
-    """
-    Computes dense zero-filled hourly grid ACF(24h, 168h) ONLY on Recurring Candidates
-    (>= 48 active hours in period -> ~40k-60k pages, shuffle < 1.5 GB).
-    """
     bounds = hourly_att.agg(F.min("event_hour").alias("min_h"), F.max("event_hour").alias("max_h")).collect()[0]
     min_h, max_h = bounds["min_h"], bounds["max_h"]
     if min_h is None or max_h is None:
@@ -227,13 +230,47 @@ def compute_dense_acf_recurring(spark: SparkSession, hourly_att: DataFrame) -> D
     with_lags = dense.withColumn("v_lag24", F.lag("v", 24).over(w_p)).withColumn("v_lag168", F.lag("v", 168).over(w_p))
 
     return with_lags.groupBy("lang", "page_title").agg(
-        F.coalesce(F.corr("v", "v_lag24"), F.lit(0.0)).alias("acf_24h"),
-        F.coalesce(F.corr("v", "v_lag168"), F.lit(0.0)).alias("acf_168h"),
+        F.coalesce(F.nanvl(F.corr("v", "v_lag24"), F.lit(0.0)), F.lit(0.0)).alias("acf_24h"),
+        F.coalesce(F.nanvl(F.corr("v", "v_lag168"), F.lit(0.0)), F.lit(0.0)).alias("acf_168h"),
     )
 
 
 def classify_attention_profiles(hourly_att: DataFrame, daily_att: DataFrame, acf_df: DataFrame) -> DataFrame:
-    """Transparent 3-class classification: short_lived, sustained, recurring."""
+    """
+    Complete mathematical classification per v5 spec:
+      - Short-lived: peak_views >= V_min(lang), peak_z >= 3.5, peak_R >= 5.0, 1 <= hours_z2 <= 48, half_life <= 24h
+      - Sustained:   max_consecutive_days_z2 >= 3 AND total_excess_views in top 1% of language
+      - Recurring:   (acf_168h >= 0.45 OR acf_24h >= 0.60) AND peak_to_cycle_mean_ratio < 2.5
+    """
+    # 1. Exact Half-life tau_1/2 on zero-filled [peak_hour + 1h .. peak_hour + 24h] probe:
+    #    Handles missing 0-view hours cleanly; if views stay above half-peak for all 24h -> 999.0 (not short-lived).
+    w_peak = Window.partitionBy("lang", "page_title").orderBy(F.desc("z_diurnal"), F.desc("total_views"))
+    peaks = (
+        hourly_att.withColumn("rn", F.row_number().over(w_peak))
+        .filter(F.col("rn") == 1)
+        .select(
+            "lang",
+            "page_title",
+            F.col("event_hour").alias("peak_hour"),
+            F.col("total_views").alias("peak_views_at_max"),
+            F.coalesce(F.col("mu_14d"), F.lit(0.0)).alias("peak_mu"),
+        )
+    )
+    offsets_24h = hourly_att.sparkSession.range(1, 25).select(F.col("id").cast("int").alias("offset_h"))
+    half_life_df = (
+        peaks.crossJoin(F.broadcast(offsets_24h))
+        .withColumn("probe_hour", F.expr("peak_hour + make_interval(0, 0, 0, 0, offset_h, 0, 0)"))
+        .join(
+            hourly_att.select("lang", "page_title", F.col("event_hour").alias("probe_hour"), "total_views"),
+            on=["lang", "page_title", "probe_hour"],
+            how="left",
+        )
+        .withColumn("probe_views", F.coalesce(F.col("total_views"), F.lit(0)))
+        .filter(F.col("probe_views") <= (F.col("peak_mu") + 0.5 * (F.col("peak_views_at_max") - F.col("peak_mu"))))
+        .groupBy("lang", "page_title")
+        .agg(F.min("offset_h").cast("double").alias("half_life_hours"))
+    )
+
     hourly_summary = hourly_att.groupBy("lang", "page_title").agg(
         F.max("z_diurnal").alias("peak_z_diurnal"),
         F.max("growth_ratio").alias("peak_growth_ratio"),
@@ -242,84 +279,210 @@ def classify_attention_profiles(hourly_att: DataFrame, daily_att: DataFrame, acf
         F.max(F.col("is_suspected_scraper").cast("int")).cast("boolean").alias("has_scraper_flag"),
     )
 
-    daily_summary = daily_att.groupBy("lang", "page_title").agg(
-        F.sum(F.when(F.col("z_daily") >= 2.0, 1).otherwise(0)).alias("days_above_z2"),
-        F.sum("excess_views").alias("total_excess_views"),
+    # 2. Consecutive days >= 3 (gaps-and-islands) & peak-to-cycle-mean ratio
+    w_consec = Window.partitionBy("lang", "page_title").orderBy("event_date")
+    consec_runs = (
+        daily_att.filter(F.col("z_daily") >= 2.0)
+        .withColumn("rn", F.row_number().over(w_consec))
+        .withColumn("grp", F.date_sub(F.col("event_date"), F.col("rn")))
+        .groupBy("lang", "page_title", "grp")
+        .agg(F.count("*").alias("streak_days"))
+        .groupBy("lang", "page_title")
+        .agg(F.max("streak_days").alias("max_consecutive_days_z2"))
+    )
+
+    daily_summary = (
+        daily_att.groupBy("lang", "page_title")
+        .agg(
+            F.sum(F.when(F.col("z_daily") >= 2.0, 1).otherwise(0)).alias("days_above_z2"),
+            F.sum("excess_views").alias("total_excess_views"),
+            (F.max("day_peak_hourly") / F.greatest(F.avg("day_peak_hourly"), F.lit(1.0))).alias("peak_to_cycle_mean_ratio"),
+        )
+        .withColumn("excess_pct_rank", F.percent_rank().over(Window.partitionBy("lang").orderBy("total_excess_views")))
     )
 
     joined = (
-        hourly_summary.join(daily_summary, on=["lang", "page_title"], how="left")
+        hourly_summary.join(half_life_df, on=["lang", "page_title"], how="left")
+        .join(daily_summary, on=["lang", "page_title"], how="left")
+        .join(consec_runs, on=["lang", "page_title"], how="left")
         .join(acf_df, on=["lang", "page_title"], how="left")
-        .fillna({"days_above_z2": 0, "total_excess_views": 0.0, "acf_24h": 0.0, "acf_168h": 0.0})
+        .fillna(
+            {
+                "half_life_hours": 999.0,
+                "days_above_z2": 0,
+                "max_consecutive_days_z2": 0,
+                "total_excess_views": 0.0,
+                "excess_pct_rank": 0.0,
+                "peak_to_cycle_mean_ratio": 99.0,
+                "acf_24h": 0.0,
+                "acf_168h": 0.0,
+            }
+        )
+    )
+
+    meets_v_min = ((F.col("lang") == "en") & (F.col("peak_hourly_views") >= V_MIN_EN)) | (
+        (F.col("lang") == "vi") & (F.col("peak_hourly_views") >= V_MIN_VI)
     )
 
     return joined.withColumn(
         "attention_class",
         F.when(F.col("has_scraper_flag"), F.lit("suspected_scraper"))
-        .when(F.col("days_above_z2") >= 3, F.lit("sustained"))
+        .when((F.col("max_consecutive_days_z2") >= 3) & (F.col("excess_pct_rank") >= 0.99), F.lit("sustained"))
         .when(
-            (F.col("peak_z_diurnal") >= 3.5)
+            meets_v_min
+            & (F.col("peak_z_diurnal") >= 3.5)
             & (F.col("peak_growth_ratio") >= 5.0)
-            & (F.col("hours_above_z2").between(1, 48)),
+            & F.col("hours_above_z2").between(1, 48)
+            & (F.col("half_life_hours") <= 24.0),
             F.lit("short_lived"),
         )
-        .when((F.col("acf_168h") >= 0.45) | (F.col("acf_24h") >= 0.60), F.lit("recurring"))
+        .when(
+            ((F.col("acf_168h") >= 0.45) | (F.col("acf_24h") >= 0.60)) & (F.col("peak_to_cycle_mean_ratio") < 2.5),
+            F.lit("recurring"),
+        )
         .otherwise(F.lit("baseline")),
     )
 
 
-def export_batch_to_clickhouse(
+def compute_multilingual_correlations(spark: SparkSession, hourly_att: DataFrame, langlinks_path: str) -> DataFrame:
+    """Stretch Goal: Cross-correlation r(delta_tau) for delta_tau in [-24h, +24h] across paired en <-> vi pages."""
+    lang_map = spark.read.option("sep", "\t").option("header", "true").csv(langlinks_path)
+    en_z = hourly_att.filter(F.col("lang") == "en").select(
+        F.col("page_title").alias("en_page_title"), "event_hour", F.col("z_diurnal").alias("z_en")
+    )
+    vi_z = hourly_att.filter(F.col("lang") == "vi").select(
+        F.col("page_title").alias("vi_page_title"), "event_hour", F.col("z_diurnal").alias("z_vi")
+    )
+
+    lags = spark.range(-24, 25).select(F.col("id").cast("int").alias("lag_hours"))
+    paired = (
+        lang_map.join(en_z, on="en_page_title", how="inner")
+        .crossJoin(F.broadcast(lags))
+        .withColumn("shifted_hour", F.expr("event_hour + make_interval(0, 0, 0, 0, lag_hours, 0, 0)"))
+        .join(
+            vi_z,
+            (F.col("vi_page_title") == vi_z["vi_page_title"]) & (F.col("shifted_hour") == vi_z["event_hour"]),
+            how="inner",
+        )
+        .groupBy(lang_map["vi_page_title"], lang_map["en_page_title"], "lag_hours")
+        .agg(F.corr("z_en", "z_vi").alias("corr_val"), F.count("*").alias("overlap_hours"))
+        .filter((F.col("overlap_hours") >= 24) & F.col("corr_val").isNotNull())
+    )
+    w_best = Window.partitionBy("vi_page_title", "en_page_title").orderBy(F.desc("corr_val"))
+    return (
+        paired.withColumn("rn", F.row_number().over(w_best))
+        .filter(F.col("rn") == 1)
+        .select(
+            "vi_page_title",
+            "en_page_title",
+            F.col("lag_hours").cast("smallint").alias("best_lag_hours"),
+            F.col("corr_val").cast("float").alias("max_correlation"),
+            F.col("overlap_hours").cast("int").alias("overlap_hours"),
+        )
+    )
+
+
+def export_batch_to_clickhouse_idempotent(
     project_traffic: DataFrame,
     hourly_att: DataFrame,
     pivoted_df: DataFrame,
+    profiles: DataFrame,
     cutoff_ts: str,
+    export_start_ts: str | None = None,
+    longtail_df: DataFrame | None = None,
+    multilingual_df: DataFrame | None = None,
 ) -> None:
-    """Exports finalized (< cutoff_T) rows to ClickHouse using exact SinkPredicate and updates cutoff_T."""
+    """
+    Idempotent ClickHouse Batch export:
+      - If `export_start_ts` is given (daily incremental Airflow run), deletes [export_start_ts, cutoff_ts)
+        synchronously before appending so re-runs never duplicate history.
+      - Otherwise (full rebuild), truncates batch tables & batch daily MV before inserting < cutoff_ts.
+      - Always refreshes `serving.page_attention_profiles` (populates Grafana Panel 7).
+    """
+    ch = make_ch_client()
     jdbc_url, props = clickhouse_jdbc_props()
 
-    # 1. Tier-1 Reconciliation Table: 100% of unfiltered views (< cutoff_T)
-    batch_proj = project_traffic.filter(F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts))).select(
+    if export_start_ts:
+        cond = f"event_hour >= '{export_start_ts}' AND event_hour < '{cutoff_ts}'"
+        ch.command(f"ALTER TABLE serving.batch_project_traffic_hourly DELETE WHERE {cond} SETTINGS mutations_sync = 1")
+        ch.command(f"ALTER TABLE serving.batch_pageviews_filtered DELETE WHERE {cond} SETTINGS mutations_sync = 1")
+        ch.command(
+            f"ALTER TABLE serving.batch_daily_page_rollup DELETE WHERE event_date >= toDate('{export_start_ts}') "
+            f"AND event_date < toDate('{cutoff_ts}') SETTINGS mutations_sync = 1"
+        )
+        time_filter = (F.col("event_hour") >= F.to_timestamp(F.lit(export_start_ts))) & (
+            F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts))
+        )
+    else:
+        ch.command("TRUNCATE TABLE serving.batch_project_traffic_hourly")
+        ch.command("TRUNCATE TABLE serving.batch_pageviews_filtered")
+        ch.command("TRUNCATE TABLE serving.batch_daily_page_rollup")
+        time_filter = F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts))
+
+    # 1. Tier-1 (100% unfiltered views)
+    project_traffic.filter(time_filter).select(
         "event_hour", "lang", "access_type", "total_views", "active_pages"
-    )
-    batch_proj.write.jdbc(jdbc_url, "serving.batch_project_traffic_hourly", mode="append", properties=props)
+    ).write.jdbc(jdbc_url, "serving.batch_project_traffic_hourly", mode="append", properties=props)
 
-    # 2. Tier-2 Serving Table: Deterministic SinkPredicate (< cutoff_T)
-    filtered_pre_t = apply_sink_filter(pivoted_df.filter(F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts))))
-    batch_pages = (
-        filtered_pre_t.join(
-            hourly_att.select("event_hour", "lang", "page_title", "z_diurnal"),
-            on=["event_hour", "lang", "page_title"],
-            how="left",
-        )
-        .select(
-            "event_hour",
-            "lang",
-            "page_title",
-            "desktop_views",
-            "mobile_views",
-            "total_views",
-            F.coalesce(F.col("z_diurnal"), F.lit(0.0)).cast("float").alias("z_score"),
-        )
-    )
-    batch_pages.write.jdbc(jdbc_url, "serving.batch_pageviews_filtered", mode="append", properties=props)
-
-    # 3. Advance Lambda boundary T in serving.lambda_cutoff_control after both writes commit
-    cutoff_df = pivoted_df.sparkSession.createDataFrame(
-        [("main", cutoff_ts)],
-        "pipeline_id STRING, cutoff_str STRING",
+    # 2. Tier-2 (exact SinkPredicate)
+    filtered_slice = apply_sink_filter(pivoted_df.filter(time_filter))
+    filtered_slice.join(
+        hourly_att.select("event_hour", "lang", "page_title", "z_diurnal"),
+        on=["event_hour", "lang", "page_title"],
+        how="left",
     ).select(
-        "pipeline_id",
-        F.to_timestamp("cutoff_str", "yyyy-MM-dd HH:mm:ss").alias("cutoff_hour"),
-        F.current_timestamp().alias("updated_at"),
+        "event_hour",
+        "lang",
+        "page_title",
+        "desktop_views",
+        "mobile_views",
+        "total_views",
+        F.coalesce(F.col("z_diurnal"), F.lit(0.0)).cast("float").alias("z_score"),
+    ).write.jdbc(jdbc_url, "serving.batch_pageviews_filtered", mode="append", properties=props)
+
+    # 3. Export classified attention profiles (populates Grafana Panel 7)
+    ch.command("TRUNCATE TABLE serving.page_attention_profiles")
+    profiles.select(
+        "lang",
+        "page_title",
+        "attention_class",
+        F.col("peak_z_diurnal").cast("float"),
+        F.col("peak_growth_ratio").cast("float"),
+        F.col("peak_hourly_views").cast("bigint"),
+        F.col("hours_above_z2").cast("int"),
+        F.col("days_above_z2").cast("int"),
+        F.col("total_excess_views").cast("double"),
+        F.col("acf_24h").cast("float"),
+        F.col("acf_168h").cast("float"),
+    ).write.jdbc(jdbc_url, "serving.page_attention_profiles", mode="append", properties=props)
+
+    # 4. Export Top-50k Long-tail CCDF distribution per language (< 5 MB)
+    if longtail_df is not None:
+        ch.command("TRUNCATE TABLE serving.longtail_distribution")
+        longtail_df.filter(F.col("rank") <= 50000).select(
+            "lang", "page_title", "rank", "total_views", "cum_share"
+        ).write.jdbc(jdbc_url, "serving.longtail_distribution", mode="append", properties=props)
+
+    # 5. Optional Stretch Goal: multilingual correlations
+    if multilingual_df is not None:
+        ch.command("TRUNCATE TABLE serving.multilingual_correlations")
+        multilingual_df.write.jdbc(jdbc_url, "serving.multilingual_correlations", mode="append", properties=props)
+
+    # 5. Advance Lambda boundary T atomically after all writes succeed
+    ch.command(
+        f"INSERT INTO serving.lambda_cutoff_control (pipeline_id, cutoff_hour, updated_at) "
+        f"VALUES ('main', toDateTime('{cutoff_ts}', 'UTC'), now())"
     )
-    cutoff_df.write.jdbc(jdbc_url, "serving.lambda_cutoff_control", mode="append", properties=props)
-    logger.info("Exported finalized Batch views and advanced cutoff_T -> %s in ClickHouse.", cutoff_ts)
+    logger.info("Idempotently exported Batch views + profiles and advanced cutoff_T -> %s.", cutoff_ts)
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Batch Silver -> Gold Iceberg Analytics & ClickHouse Export.")
+    p = argparse.ArgumentParser(description="Batch Silver -> Gold Iceberg Analytics & Idempotent ClickHouse Export.")
     p.add_argument("--cutoff-ts", default="2024-09-07 00:00:00", help="Lambda boundary T (UTC 'YYYY-MM-DD HH:MM:SS')")
+    p.add_argument("--export-start-ts", default=None, help="Optional incremental ClickHouse export start UTC")
     p.add_argument("--silver-table", default="lakehouse.silver.pageviews_hourly")
+    p.add_argument("--enable-langlinks", action="store_true", help="Compute Stretch Goal en <-> vi cross-correlation")
+    p.add_argument("--langlinks-path", default="s3a://bronze/wikimedia_meta/dim_page_lang_map.tsv.gz")
     p.add_argument("--skip-clickhouse-export", action="store_true")
     return p.parse_args()
 
@@ -340,7 +503,6 @@ def main() -> int:
 
     baselines_pre_t = compute_baselines_pre_t(pivoted_df, args.cutoff_ts)
     baselines_pre_t.writeTo("lakehouse.gold.hourly_page_baselines_pre_T").createOrReplace()
-    logger.info("Saved pre-T baselines (< %s): %d rows.", args.cutoff_ts, baselines_pre_t.count())
 
     hourly_att, daily_att = compute_hourly_and_daily_attention(pivoted_df)
     hourly_att.writeTo("lakehouse.gold.page_hourly_attention").createOrReplace()
@@ -350,8 +512,22 @@ def main() -> int:
     profiles = classify_attention_profiles(hourly_att, daily_att, acf_df)
     profiles.writeTo("lakehouse.gold.page_attention_profiles").createOrReplace()
 
+    multilingual_df = None
+    if args.enable_langlinks:
+        multilingual_df = compute_multilingual_correlations(spark, hourly_att, args.langlinks_path)
+        multilingual_df.writeTo("lakehouse.gold.multilingual_correlations").createOrReplace()
+
     if not args.skip_clickhouse_export:
-        export_batch_to_clickhouse(project_traffic, hourly_att, pivoted_df, args.cutoff_ts)
+        export_batch_to_clickhouse_idempotent(
+            project_traffic,
+            hourly_att,
+            pivoted_df,
+            profiles,
+            args.cutoff_ts,
+            export_start_ts=args.export_start_ts,
+            longtail_df=longtail,
+            multilingual_df=multilingual_df,
+        )
 
     pivoted_df.unpersist()
     spark.stop()

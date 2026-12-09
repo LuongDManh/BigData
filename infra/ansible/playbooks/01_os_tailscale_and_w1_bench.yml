@@ -71,27 +71,39 @@
         state: directory
         mode: "0755"
 
-    - name: Create role-specific local directories on Control Node (vm-1)
+    - name: Create Kafka data directory on Control Node (vm-1, uid=1000 for apache/kafka)
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ kafka_data_dir }}"
         state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0755"
+      when: node_role == "control"
+
+    - name: Create Postgres & Backup directories on Control Node (vm-1)
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
         mode: "0755"
       loop:
-        - "{{ kafka_data_dir }}"
-        - "{{ postgres_data_dir }}"
-        - "{{ backup_dir }}"
+        - { path: "{{ postgres_data_dir }}", owner: "root", group: "root" }
+        - { path: "{{ backup_dir }}", owner: "{{ ansible_user }}", group: "{{ ansible_user }}" }
       when: node_role == "control"
 
     - name: Create role-specific local directories on Serving Node (vm-2)
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ item.path }}"
         state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
         mode: "0755"
       loop:
-        - "{{ clickhouse_data_dir }}"
-        - "{{ prometheus_data_dir }}"
-        - "{{ replay_buffer_dir }}"
-        - "{{ backup_dir }}"
+        - { path: "{{ clickhouse_data_dir }}", owner: "root", group: "root" }
+        - { path: "{{ prometheus_data_dir }}", owner: "65534", group: "65534" }
+        - { path: "{{ replay_buffer_dir }}", owner: "{{ ansible_user }}", group: "{{ ansible_user }}" }
+        - { path: "{{ backup_dir }}", owner: "{{ ansible_user }}", group: "{{ ansible_user }}" }
       when: node_role == "serving"
 
     - name: Create Spark local shuffle directories on Compute Workers (vm-3..vm-6)
@@ -101,10 +113,12 @@
         mode: "0777"
       when: node_role == "worker"
 
-    - name: Create off-account backup directory on vm-5 (Account 3)
+    - name: Create off-account backup directory on vm-5 (Account 3, owned by {{ ansible_user }})
       ansible.builtin.file:
         path: "{{ backup_dir }}"
         state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: "0755"
       when: inventory_hostname in groups['backup_targets']
 

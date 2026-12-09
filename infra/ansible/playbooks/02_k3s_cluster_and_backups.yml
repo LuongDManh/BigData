@@ -174,11 +174,13 @@
             kubectl -n bdsp exec "${PG_POD}" -- pg_dumpall -U postgres | gzip > "${LOCAL_DIR}/postgres-all.sql.gz"
           fi
 
-          # 3. Sync off-account to vm-2 (Account 2) and vm-5 (Account 3) over Tailscale
+          # 3. Sync off-account to vm-2 (Account 2) and vm-5 (Account 3) over Tailscale & prune remote
           for TARGET_IP in "{{ hostvars['vm-2']['ts_ip'] }}" "{{ hostvars['vm-5']['ts_ip'] }}"; do
             rsync -az -e "ssh -i /root/.ssh/bdsp_backup_ed25519 -o StrictHostKeyChecking=no" \
               "${LOCAL_DIR}" "{{ ansible_user }}@${TARGET_IP}:{{ backup_dir }}/" || \
               echo "WARN: Backup sync to ${TARGET_IP} failed at ${TS}" >&2
+            ssh -i /root/.ssh/bdsp_backup_ed25519 -o StrictHostKeyChecking=no "{{ ansible_user }}@${TARGET_IP}" \
+              "find '{{ backup_dir }}' -mindepth 1 -maxdepth 1 -type d -mtime +{{ backup_retention_days }} -exec rm -rf {} +" || true
           done
 
           # 4. Prune local backups older than {{ backup_retention_days }} days

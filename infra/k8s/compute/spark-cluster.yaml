@@ -10,6 +10,7 @@ metadata:
   name: spark-master
   namespace: bdsp
 spec:
+  clusterIP: None
   selector:
     app: spark-master
   ports:
@@ -53,6 +54,8 @@ spec:
             - "--webui-port"
             - "8080"
           env:
+            - name: PYTHONPATH
+              value: "/opt/bdsp"
             - name: HOST_IP
               valueFrom:
                 fieldRef:
@@ -116,6 +119,8 @@ spec:
                 --webui-port 8081 \
                 --work-dir /data/spark-local
           env:
+            - name: PYTHONPATH
+              value: "/opt/bdsp"
             - name: HOST_IP
               valueFrom:
                 fieldRef:
@@ -186,6 +191,8 @@ spec:
                 --conf spark.sql.shuffle.partitions=8 \
                 /opt/bdsp/src/processing/stream_speed_layer.py
           env:
+            - name: PYTHONPATH
+              value: "/opt/bdsp"
             - name: HOST_IP
               valueFrom:
                 fieldRef:
@@ -222,6 +229,81 @@ spec:
             requests:
               cpu: "250m"
               memory: "1024Mi"
+            limits:
+              cpu: "800m"
+              memory: "1280Mi"
+          volumeMounts:
+            - name: bdsp-code
+              mountPath: /opt/bdsp
+      volumes:
+        - name: bdsp-code
+          hostPath:
+            path: /opt/bdsp
+            type: DirectoryOrCreate
+---
+# Dedicated Spark Batch Driver Runner on vm-1 (1.28 GiB limit, idle ~10 MiB until kubectl exec submits a job)
+# Used by Airflow DAG and Exp 1/2/3 scripts so spark-master (384 MiB) is never OOMKilled.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-batch-runner
+  namespace: bdsp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spark-batch-runner
+  template:
+    metadata:
+      labels:
+        app: spark-batch-runner
+    spec:
+      nodeSelector:
+        node-role: control
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: batch-runner
+          image: bdsp/spark-lakehouse:3.5.3-arm64
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-ec", "sleep infinity"]
+          env:
+            - name: PYTHONPATH
+              value: "/opt/bdsp"
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: S3_ENDPOINT
+              value: "http://seaweedfs-s3.bdsp.svc.cluster.local:8333"
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_SECRET_KEY
+            - name: LAKEKEEPER_URI
+              value: "http://lakekeeper.bdsp.svc.cluster.local:8181/catalog"
+            - name: CLICKHOUSE_HOST
+              value: "clickhouse.bdsp.svc.cluster.local"
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_USER
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_PASSWORD
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
             limits:
               cpu: "800m"
               memory: "1280Mi"

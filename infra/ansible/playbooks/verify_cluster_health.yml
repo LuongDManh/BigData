@@ -74,7 +74,7 @@
           echo "SKIP: SeaweedFS not deployed yet (expected before W3)."
           exit 0
         fi
-        OUT=$(echo "fs.configure" | kubectl -n bdsp exec -i "$SW_POD" -- weed shell -master=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333)
+        OUT=$(echo "fs.configure" | kubectl -n bdsp exec -i "$SW_POD" -- weed shell -master=seaweedfs-master-0.bdsp.svc.cluster.local:9333)
         echo "$OUT"
         echo "$OUT" | grep -q "/buckets/bronze"
         echo "$OUT" | grep -q "/buckets/lakehouse"

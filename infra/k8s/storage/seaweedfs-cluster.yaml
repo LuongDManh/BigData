@@ -36,7 +36,7 @@ data:
     """
     hostname = "postgres.bdsp.svc.cluster.local"
     port = 5432
-    username = "postgres"
+    username = "${POSTGRES_USER}"
     password = "${POSTGRES_PASSWORD}"
     database = "seaweedfs_filer"
     schema = ""
@@ -61,93 +61,150 @@ data:
       ]
     }
 ---
+# 3 Deterministically Pinned SeaweedFS Raft Masters (eliminates Raft hostPath drift on restart):
+#   seaweedfs-master-0 -> rack=acc1 (vm-1)
+#   seaweedfs-master-1 -> rack=acc2 (vm-2)
+#   seaweedfs-master-2 -> rack=acc3 (vm-5)
 apiVersion: v1
 kind: Service
 metadata:
-  name: seaweedfs-master-hl
+  name: seaweedfs-master-0
   namespace: bdsp
 spec:
   clusterIP: None
   publishNotReadyAddresses: true
   selector:
-    app: seaweedfs-master
+    app: seaweedfs-master-0
   ports:
-    - name: http
-      port: 9333
-      targetPort: 9333
-    - name: grpc
-      port: 19333
-      targetPort: 19333
+    - { name: http, port: 9333, targetPort: 9333 }
+    - { name: grpc, port: 19333, targetPort: 19333 }
 ---
-apiVersion: apps/v1
-kind: StatefulSet
+apiVersion: v1
+kind: Service
 metadata:
-  name: seaweedfs-master
+  name: seaweedfs-master-1
   namespace: bdsp
 spec:
-  serviceName: seaweedfs-master-hl
-  replicas: 3
-  podManagementPolicy: Parallel
+  clusterIP: None
+  publishNotReadyAddresses: true
   selector:
-    matchLabels:
-      app: seaweedfs-master
+    app: seaweedfs-master-1
+  ports:
+    - { name: http, port: 9333, targetPort: 9333 }
+    - { name: grpc, port: 19333, targetPort: 19333 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs-master-2
+  namespace: bdsp
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: seaweedfs-master-2
+  ports:
+    - { name: http, port: 9333, targetPort: 9333 }
+    - { name: grpc, port: 19333, targetPort: 19333 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs-master-0
+  namespace: bdsp
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: seaweedfs-master-0 } }
   template:
-    metadata:
-      labels:
-        app: seaweedfs-master
+    metadata: { labels: { app: seaweedfs-master-0 } }
     spec:
-      nodeSelector:
-        seaweed-master: "true"
-      affinity:
-        podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: seaweedfs-master
-              topologyKey: kubernetes.io/hostname
+      nodeSelector: { seaweed-master: "true", rack: "acc1" }
       containers:
         - name: master
           image: chrislusf/seaweedfs:3.79
-          imagePullPolicy: IfNotPresent
           args:
             - "master"
-            - "-ip=$(POD_NAME).seaweedfs-master-hl.bdsp.svc.cluster.local"
+            - "-ip=seaweedfs-master-0.bdsp.svc.cluster.local"
             - "-port=9333"
             - "-mdir=/data/master"
             - "-volumeSizeLimitMB=2048"
             - "-defaultReplication=010"
-            - "-peers=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
-          env:
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-          ports:
-            - containerPort: 9333
-              name: http
-            - containerPort: 19333
-              name: grpc
-          resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
+          ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
+          resources: { requests: { cpu: "100m", memory: "128Mi" }, limits: { cpu: "500m", memory: "256Mi" } }
           volumeMounts:
-            - name: master-data
-              mountPath: /data/master
-            - name: config
-              mountPath: /etc/seaweedfs/master.toml
-              subPath: master.toml
+            - { name: master-data, mountPath: /data/master }
+            - { name: config, mountPath: /etc/seaweedfs/master.toml, subPath: master.toml }
       volumes:
-        - name: master-data
-          hostPath:
-            path: /data/sw/master
-            type: DirectoryOrCreate
-        - name: config
-          configMap:
-            name: seaweedfs-config
+        - { name: master-data, hostPath: { path: /data/sw/master, type: DirectoryOrCreate } }
+        - { name: config, configMap: { name: seaweedfs-config } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs-master-1
+  namespace: bdsp
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: seaweedfs-master-1 } }
+  template:
+    metadata: { labels: { app: seaweedfs-master-1 } }
+    spec:
+      nodeSelector: { seaweed-master: "true", rack: "acc2" }
+      containers:
+        - name: master
+          image: chrislusf/seaweedfs:3.79
+          args:
+            - "master"
+            - "-ip=seaweedfs-master-1.bdsp.svc.cluster.local"
+            - "-port=9333"
+            - "-mdir=/data/master"
+            - "-volumeSizeLimitMB=2048"
+            - "-defaultReplication=010"
+            - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
+          ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
+          resources: { requests: { cpu: "100m", memory: "128Mi" }, limits: { cpu: "500m", memory: "256Mi" } }
+          volumeMounts:
+            - { name: master-data, mountPath: /data/master }
+            - { name: config, mountPath: /etc/seaweedfs/master.toml, subPath: master.toml }
+      volumes:
+        - { name: master-data, hostPath: { path: /data/sw/master, type: DirectoryOrCreate } }
+        - { name: config, configMap: { name: seaweedfs-config } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs-master-2
+  namespace: bdsp
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: seaweedfs-master-2 } }
+  template:
+    metadata: { labels: { app: seaweedfs-master-2 } }
+    spec:
+      nodeSelector: { seaweed-master: "true", rack: "acc3" }
+      containers:
+        - name: master
+          image: chrislusf/seaweedfs:3.79
+          args:
+            - "master"
+            - "-ip=seaweedfs-master-2.bdsp.svc.cluster.local"
+            - "-port=9333"
+            - "-mdir=/data/master"
+            - "-volumeSizeLimitMB=2048"
+            - "-defaultReplication=010"
+            - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
+          ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
+          resources: { requests: { cpu: "100m", memory: "128Mi" }, limits: { cpu: "500m", memory: "256Mi" } }
+          volumeMounts:
+            - { name: master-data, mountPath: /data/master }
+            - { name: config, mountPath: /etc/seaweedfs/master.toml, subPath: master.toml }
+      volumes:
+        - { name: master-data, hostPath: { path: /data/sw/master, type: DirectoryOrCreate } }
+        - { name: config, configMap: { name: seaweedfs-config } }
 ---
 apiVersion: apps/v1
 kind: DaemonSet
@@ -186,7 +243,7 @@ spec:
                 -max=30 \
                 -dataCenter=oci-asia \
                 -rack="${RACK}" \
-                -mserver="seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+                -mserver="seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
           env:
             - name: NODE_NAME
               valueFrom:
@@ -265,6 +322,11 @@ spec:
               envsubst < /tpl/filer.toml > /rendered/filer.toml
               envsubst < /tpl/s3-config.json > /rendered/s3-config.json
           env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -291,7 +353,7 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - "filer"
-            - "-master=seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master-hl.bdsp.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+            - "-master=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
             - "-ip=$(HOST_IP)"
             - "-port=8888"
             - "-s3"
@@ -341,7 +403,7 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              MASTER="seaweedfs-master-0.seaweedfs-master-hl.bdsp.svc.cluster.local:9333"
+              MASTER="seaweedfs-master-0.bdsp.svc.cluster.local:9333"
               FILER="seaweedfs-s3.bdsp.svc.cluster.local:8888"
               echo "Waiting for SeaweedFS Filer..."
               until wget -q -O /dev/null "http://${FILER}/"; do sleep 3; done

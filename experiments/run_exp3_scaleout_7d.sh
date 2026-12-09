@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Exp 3: Batch Scale-Out Benchmark (1 -> 2 -> 4 Workers) on standardized 7-day slice (v5).
 # - Stops Spark Streaming Driver during test to avoid vm-1 resource contention.
-# - Runs 3 repetitions per worker count on 2024-09-01..2024-09-07 (~8.4 GB Bronze / ~480M rows)
-#   and outputs raw timings for Median & IQR analysis.
+# - Submits via dedicated `deploy/spark-batch-runner` (1.28Gi RAM, /opt/bdsp + env vars mounted).
+# - Drops temporary scratch table after measurement.
 set -euo pipefail
 
 OUT_CSV="${1:-experiments/results/exp3_batch_scaleout.csv}"
@@ -23,8 +23,10 @@ for WORKERS in 1 2 4; do
 
   for RUN in $(seq 1 "${REPEATS}"); do
     T0=$(date +%s)
-    kubectl -n bdsp exec deploy/spark-master -- /opt/spark/bin/spark-submit \
+    kubectl -n bdsp exec deploy/spark-batch-runner -- /opt/spark/bin/spark-submit \
       --master spark://spark-master.bdsp.svc.cluster.local:7077 \
+      --conf spark.driver.host=spark-master.bdsp.svc.cluster.local \
+      --conf spark.driver.bindAddress=0.0.0.0 \
       --driver-memory 1024m \
       --executor-memory 5g \
       --executor-cores 2 \
@@ -39,4 +41,26 @@ for WORKERS in 1 2 4; do
   done
 done
 
-echo "Done! Exp 3 raw timings saved to ${OUT_CSV}. Compute Median, IQR, Speedup S_p and Efficiency E_p."
+echo "Cleaning up temporary table lakehouse.silver.exp3_scaleout_scratch..."
+kubectl -n bdsp exec deploy/spark-batch-runner -- python3 -c \
+  "from src.processing.spark_session_factory import build_lakehouse_spark; s = build_lakehouse_spark('Exp3-Cleanup'); s.sql('DROP TABLE IF EXISTS lakehouse.silver.exp3_scaleout_scratch PURGE'); s.stop()"
+
+echo "Done! Exp 3 raw timings saved to ${OUT_CSV}. Summary (Median, IQR, Speedup, Efficiency):"
+python3 - "${OUT_CSV}" <<'PY'
+import csv, statistics, sys
+from collections import defaultdict
+by_w = defaultdict(list)
+with open(sys.argv[1], encoding="utf-8") as f:
+    for r in csv.DictReader(f):
+        by_w[int(r["workers"])].append(float(r["wall_seconds"]))
+t1 = statistics.median(by_w[1]) if 1 in by_w else 0.0
+print("workers | median_s | iqr_s | speedup_Sp | efficiency_Ep")
+for w in sorted(by_w):
+    vals = sorted(by_w[w])
+    med = statistics.median(vals)
+    q = statistics.quantiles(vals, n=4) if len(vals) >= 4 else [vals[0], med, vals[-1]]
+    iqr = q[2] - q[0]
+    sp = (t1 / med) if (t1 > 0 and med > 0) else 0.0
+    ep = sp / w if w > 0 else 0.0
+    print(f"{w:7d} | {med:8.2f} | {iqr:5.2f} | {sp:10.2f} | {ep:13.2f}")
+PY

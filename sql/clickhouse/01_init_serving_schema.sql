@@ -237,3 +237,13 @@ CREATE TABLE IF NOT EXISTS serving.multilingual_correlations (
 )
 ENGINE = MergeTree()
 ORDER BY (max_correlation, vi_page_title);
+
+CREATE TABLE IF NOT EXISTS serving.longtail_distribution (
+    lang        LowCardinality(String),
+    page_title  String,
+    rank        UInt32,
+    total_views UInt64,
+    cum_share   Float64
+)
+ENGINE = MergeTree()
+ORDER BY (lang, rank);

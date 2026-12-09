@@ -12,37 +12,29 @@ from __future__ import annotations
 
 from pyspark.sql import Column, DataFrame, functions as F
 
-TARGET_DOMAINS = ["en", "en.m", "vi", "vi.m"]
-
-# Deterministic stateless sink thresholds (v5):
-# V_min (burst floor) = 5 x V_sink, guaranteeing 100% of burst-eligible rows enter ClickHouse.
-V_SINK_EN = 100
-V_SINK_VI = 10
-V_MIN_EN = 500
-V_MIN_VI = 50
-D_MIN_EN = 1000
-D_MIN_VI = 100
-
-# Attention metric smoothing constants (Laplace smoothing + cold-start safety)
-ALPHA_HOURLY = 5.0
-BETA_GROWTH = 20.0
-ALPHA_DAILY = 100.0
-
-SYSTEM_PAGE_REGEX = (
-    r"^(Main_Page|Trang_Chính|Search)$|"
-    r"^(Special:|Đặc_biệt:|File:|Tập_tin:|Wikipedia:|Category:|Thể_loại:|"
-    r"Portal:|Cổng_thông_tin:|Help:|Trợ_giúp:|Talk:|Thảo_luận:|User:|Thành_viên:)"
+from src.processing.constants import (
+    ALPHA_DAILY,
+    ALPHA_HOURLY,
+    BETA_GROWTH,
+    D_MIN_EN,
+    D_MIN_VI,
+    SYSTEM_PAGE_REGEX,
+    TARGET_DOMAINS,
+    V_MIN_EN,
+    V_MIN_VI,
+    V_SINK_EN,
+    V_SINK_VI,
 )
 
 
-def normalize_parsed_pageviews(df: DataFrame) -> DataFrame:
+def clean_parsed_pageviews(df: DataFrame) -> DataFrame:
     """
-    Expects input DataFrame with columns:
-      `event_hour` (TIMESTAMP), `domain_code` (STRING), `raw_title` (STRING), `view_count` (INT/BIGINT).
-    Returns normalized, post-URL-decode deduplicated Silver schema (without response_bytes):
-      event_hour, event_date, lang, access_type, page_title, is_system_page, view_count (INT).
+    Shared row-level normalization (used identically by BOTH Batch and Streaming):
+      - Filters en/en.m/vi/vi.m, drops invalid rows
+      - Native JVM `try_url_decode` (zero Python UDFs) + whitespace -> '_'
+      - Flags `is_system_page`
     """
-    cleaned = (
+    return (
         df.filter(F.col("domain_code").isin(TARGET_DOMAINS))
         .filter(F.col("raw_title").isNotNull() & (F.col("raw_title") != "") & (F.col("raw_title") != "-"))
         .filter(F.col("view_count").isNotNull() & (F.col("view_count") > 0))
@@ -51,16 +43,27 @@ def normalize_parsed_pageviews(df: DataFrame) -> DataFrame:
             "access_type",
             F.when(F.col("domain_code").endswith(".m"), F.lit("mobile")).otherwise(F.lit("desktop")),
         )
-        # Native JVM URL decode (Spark 3.5+); falls back to raw_title on malformed percent sequences
-        .withColumn("decoded_title", F.coalesce(F.expr("try_url_decode(raw_title)"), F.col("raw_title")))
+        # Spark 3.5.3-safe native JVM URL decode (try_url_decode requires Spark 4.0+):
+        # 1) Preserve literal '+' (e.g., C++) before url_decode;
+        # 2) Guard malformed '%' sequences so url_decode never throws IllegalArgumentException.
+        .withColumn("_safe_raw", F.regexp_replace(F.col("raw_title"), r"\+", "%2B"))
+        .withColumn(
+            "decoded_title",
+            F.when(F.col("_safe_raw").rlike(r"%(?![0-9A-Fa-f]{2})"), F.col("raw_title"))
+            .otherwise(F.expr("url_decode(_safe_raw)")),
+        )
+        .drop("_safe_raw")
         .withColumn("page_title", F.regexp_replace(F.trim(F.col("decoded_title")), r"\s+", "_"))
         .filter((F.col("page_title") != "") & (F.col("page_title") != "-"))
         .withColumn("event_date", F.to_date(F.col("event_hour")))
         .withColumn("is_system_page", F.col("page_title").rlike(SYSTEM_PAGE_REGEX))
     )
 
-    # Mandatory post-decode GROUP BY to merge URL-encoding variants into unique primary keys
-    deduped = cleaned.groupBy(
+
+def normalize_parsed_pageviews(df: DataFrame) -> DataFrame:
+    """Batch Silver normalization + mandatory post-URL-decode GROUP BY deduplication."""
+    cleaned = clean_parsed_pageviews(df)
+    return cleaned.groupBy(
         "event_hour",
         "event_date",
         "lang",
@@ -68,8 +71,6 @@ def normalize_parsed_pageviews(df: DataFrame) -> DataFrame:
         "page_title",
         "is_system_page",
     ).agg(F.sum(F.col("view_count").cast("bigint")).cast("int").alias("view_count"))
-
-    return deduped
 
 
 def parse_raw_wikimedia_text_lines(raw_text_df: DataFrame, event_hour_col: Column) -> DataFrame:

@@ -27,4 +27,5 @@ data/
 tmp/
 .DS_Store
 LT/
-*.md
+implementation_plan.md 
+BDSP*

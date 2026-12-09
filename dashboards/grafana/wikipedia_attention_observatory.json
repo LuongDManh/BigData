@@ -58,7 +58,7 @@
       "gridPos": { "h": 8, "w": 10, "x": 14, "y": 1 },
       "targets": [
         {
-          "rawSql": "SELECT toHour(event_hour) AS hour_utc, round(avgIf(total_views, lang='en')) AS en_avg, round(avgIf(total_views, lang='vi')) AS vi_avg FROM serving.v_unified_project_traffic_hourly GROUP BY hour_utc ORDER BY hour_utc",
+          "rawSql": "SELECT hour_utc, round(avgIf(hour_total, lang='en')) AS en_avg, round(avgIf(hour_total, lang='vi')) AS vi_avg FROM (SELECT event_hour, toHour(event_hour) AS hour_utc, lang, sum(total_views) AS hour_total FROM serving.v_unified_project_traffic_hourly GROUP BY event_hour, hour_utc, lang) GROUP BY hour_utc ORDER BY hour_utc",
           "format": 1
         }
       ]

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 
 import clickhouse_connect
@@ -25,9 +26,22 @@ from src.processing.spark_session_factory import build_lakehouse_spark
 def main() -> int:
     p = argparse.ArgumentParser(description="Verify two-level exact reconciliation across Batch (<T) and Stream (>=T).")
     p.add_argument("--start", required=True, help="Window start UTC 'YYYY-MM-DD HH:MM:SS'")
+    p.add_argument("--cutoff", default=None, help="Optional expected cutoff_T UTC 'YYYY-MM-DD HH:MM:SS' to verify")
     p.add_argument("--end", required=True, help="Window end UTC 'YYYY-MM-DD HH:MM:SS'")
     p.add_argument("--silver-table", default="lakehouse.silver.pageviews_hourly")
+    p.add_argument("--kill-driver", action="store_true", help="Force-kill Streaming Driver Pod mid-test & wait for recovery")
     args = p.parse_args()
+
+    if args.kill_driver:
+        print("[Exp 5B] Force-killing spark-streaming-driver Pod to test S3 Checkpoint recovery...")
+        subprocess.run(
+            ["kubectl", "-n", "bdsp", "delete", "pod", "-l", "app=spark-streaming-driver", "--grace-period=0", "--force"],
+            check=True,
+        )
+        subprocess.run(
+            ["kubectl", "-n", "bdsp", "rollout", "status", "deployment/spark-streaming-driver", "--timeout=180s"],
+            check=True,
+        )
 
     spark = build_lakehouse_spark("Verify-Two-Level-Reconciliation")
     ch = clickhouse_connect.get_client(
@@ -37,9 +51,20 @@ def main() -> int:
         password=os.getenv("CLICKHOUSE_PASSWORD", ""),
     )
 
+    start_ts = args.start.replace("T", " ")
+    end_ts = args.end.replace("T", " ")
+
+    if args.cutoff:
+        expected_t = args.cutoff.replace("T", " ")
+        active_t = str(
+            ch.query("SELECT argMax(cutoff_hour, updated_at) FROM serving.lambda_cutoff_control WHERE pipeline_id='main'").result_rows[0][0]
+        )
+        print(f"[INFO] Active ClickHouse cutoff_T={active_t} (expected={expected_t})")
+        assert active_t.startswith(expected_t[:19]), f"cutoff_T mismatch: active={active_t} != expected={expected_t}"
+
     silver_slice = spark.table(args.silver_table).filter(
-        (F.col("event_hour") >= F.to_timestamp(F.lit(args.start)))
-        & (F.col("event_hour") <= F.to_timestamp(F.lit(args.end)))
+        (F.col("event_hour") >= F.to_timestamp(F.lit(start_ts)))
+        & (F.col("event_hour") <= F.to_timestamp(F.lit(end_ts)))
     )
 
     # Tier 1 Ground Truth (100% unfiltered)
@@ -51,7 +76,7 @@ def main() -> int:
         row[0]: int(row[1])
         for row in ch.query(
             f"SELECT lang, sum(total_views) FROM serving.v_unified_project_traffic_hourly "
-            f"WHERE event_hour >= '{args.start}' AND event_hour <= '{args.end}' GROUP BY lang"
+            f"WHERE event_hour >= '{start_ts}' AND event_hour <= '{end_ts}' GROUP BY lang"
         ).result_rows
     }
 
@@ -65,7 +90,7 @@ def main() -> int:
         row[0]: int(row[1])
         for row in ch.query(
             f"SELECT lang, sum(total_views) FROM serving.v_unified_pageviews_filtered "
-            f"WHERE event_hour >= '{args.start}' AND event_hour <= '{args.end}' GROUP BY lang"
+            f"WHERE event_hour >= '{start_ts}' AND event_hour <= '{end_ts}' GROUP BY lang"
         ).result_rows
     }
 

@@ -181,6 +181,97 @@ spec:
               cpu: "300m"
               memory: "256Mi"
 ---
+# Bootstrap Lakekeeper & register warehouse `lakehouse` backed by SeaweedFS S3 (s3://lakehouse)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lakekeeper-init-warehouse
+  namespace: bdsp
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init-warehouse
+          image: alpine:3.20
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              apk add --no-cache curl >/dev/null
+              LK="http://lakekeeper.bdsp.svc.cluster.local:8181"
+              until curl -fsS "${LK}/health" >/dev/null 2>&1; do
+                echo "Waiting for Lakekeeper..."
+                sleep 3
+              done
+              curl -fsS -X POST "${LK}/management/v1/bootstrap" \
+                -H "Content-Type: application/json" \
+                -d '{"accept-terms-of-use": true}' || true
+              curl -fsS -X POST "${LK}/management/v1/warehouse" \
+                -H "Content-Type: application/json" \
+                -d "{
+                  \"warehouse-name\": \"lakehouse\",
+                  \"storage-profile\": {
+                    \"type\": \"s3\",
+                    \"bucket\": \"lakehouse\",
+                    \"region\": \"us-east-1\",
+                    \"endpoint\": \"http://seaweedfs-s3.bdsp.svc.cluster.local:8333\",
+                    \"path-style-access\": true,
+                    \"sts-enabled\": false
+                  },
+                  \"storage-credential\": {
+                    \"type\": \"s3\",
+                    \"credential-type\": \"access-key\",
+                    \"aws-access-key-id\": \"${S3_ACCESS_KEY}\",
+                    \"aws-secret-access-key\": \"${S3_SECRET_KEY}\"
+                  }
+                }" || true
+              echo "OK: Lakekeeper bootstrapped and warehouse 'lakehouse' registered."
+          env:
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_SECRET_KEY
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: airflow-k8s-runner
+  namespace: bdsp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: airflow-k8s-runner
+  namespace: bdsp
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec", "pods/log"]
+    verbs: ["get", "list", "watch", "create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: airflow-k8s-runner
+  namespace: bdsp
+subjects:
+  - kind: ServiceAccount
+    name: airflow-k8s-runner
+    namespace: bdsp
+roleRef:
+  kind: Role
+  name: airflow-k8s-runner
+  apiGroup: rbac.authorization.k8s.io
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -209,11 +300,12 @@ spec:
       labels:
         app: airflow
     spec:
+      serviceAccountName: airflow-k8s-runner
       nodeSelector:
         node-role: control
       containers:
         - name: airflow-standalone
-          image: apache/airflow:2.10.4-python3.11
+          image: bdsp/airflow-k8s:2.10.4-arm64
           imagePullPolicy: IfNotPresent
           command: ["/bin/bash", "-ec"]
           args:
@@ -223,6 +315,8 @@ spec:
               airflow scheduler &
               exec airflow webserver --port 8080 --workers 2
           env:
+            - name: PYTHONPATH
+              value: "/opt/bdsp"
             - name: PG_PASS
               valueFrom:
                 secretKeyRef:
@@ -232,7 +326,33 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: bdsp-secrets
-                  key: GRAFANA_ADMIN_PASSWORD
+                  key: AIRFLOW_ADMIN_PASSWORD
+            - name: S3_ENDPOINT
+              value: "http://seaweedfs-s3.bdsp.svc.cluster.local:8333"
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: S3_SECRET_KEY
+            - name: LAKEKEEPER_URI
+              value: "http://lakekeeper.bdsp.svc.cluster.local:8181/catalog"
+            - name: CLICKHOUSE_HOST
+              value: "clickhouse.bdsp.svc.cluster.local"
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_USER
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: CLICKHOUSE_PASSWORD
             - name: AIRFLOW__CORE__EXECUTOR
               value: "LocalExecutor"
             - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
@@ -252,10 +372,13 @@ spec:
               cpu: "800m"
               memory: "1600Mi"
           volumeMounts:
-            - name: dags-src
+            - name: bdsp-code
+              mountPath: /opt/bdsp
+            - name: bdsp-code
               mountPath: /opt/airflow/dags
+              subPath: dags
       volumes:
-        - name: dags-src
+        - name: bdsp-code
           hostPath:
-            path: /opt/bdsp/dags
+            path: /opt/bdsp
             type: DirectoryOrCreate

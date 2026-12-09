@@ -164,7 +164,7 @@ def download_and_upload_one(
             }
         except Exception as exc:
             wait_s = min(60, 2 ** attempt)
-            logger.warning("Attempt %d/%d failed for %s: %s (retry in %ds)", attempt, max_retries, fname, exc)
+            logger.warning("Attempt %d/%d failed for %s: %s (retry in %ds)", attempt, max_retries, fname, exc, wait_s)
             if attempt == max_retries:
                 return {"file": fname, "status": "failed", "error": str(exc)}
             time.sleep(wait_s)
