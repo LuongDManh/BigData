@@ -1,5 +1,5 @@
--- ClickHouse OLAP Serving Schema (aligned with implementation_plan.md v5)
--- Total footprint < 2 GB inside 15 GB disk budget on vm-2 (5.0 GB RAM cap).
+-- ClickHouse OLAP Serving Schema (aligned with implementation_plan.md v7 — 1-Year Scale, 16 GB RAM on vm-2)
+-- Daily partitioning (`toYYYYMMDD`) on Batch tables supports clean single-day partition drops/reloads.
 -- Key architectural guarantees:
 --   1. Two-Level Exact Ground-Truth Reconciliation:
 --        * Tier 1 (100% unfiltered traffic): batch_project_traffic_hourly + speed_project_traffic_hourly (ReplacingMergeTree)
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS serving.batch_project_traffic_hourly (
     active_pages UInt64
 )
 ENGINE = MergeTree()
-PARTITION BY toYYYYMM(event_hour)
+PARTITION BY toYYYYMMDD(event_hour)
 ORDER BY (lang, access_type, event_hour);
 
 -- Direct Branch 1 write from Spark Structured Streaming (~4 rows/hour, idempotent via monotonic version_ts)
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS serving.batch_pageviews_filtered (
     z_score       Float32
 )
 ENGINE = MergeTree()
-PARTITION BY toYYYYMM(event_hour)
+PARTITION BY toYYYYMMDD(event_hour)
 ORDER BY (lang, event_hour, page_title);
 
 -- Direct Branch 2 write from Spark Structured Streaming (idempotent via monotonic version_ts)

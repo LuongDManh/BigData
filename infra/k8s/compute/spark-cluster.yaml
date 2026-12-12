@@ -1,8 +1,8 @@
-# Apache Spark 3.5.3 Standalone Cluster on K3s ARM64 (aligned with implementation_plan.md v5)
-# - Spark Master on vm-1 (256Mi–384Mi RAM)
-# - 4 Dedicated Spark Workers on vm-3..vm-6 (hostNetwork: true, 2 cores, 6.5G heap + 1G overhead = 7.5G limit,
-#   preserving ~3.4 GB OS Page Cache per VM; easily scaled 1 -> 2 -> 4 via `kubectl scale statefulset spark-worker`)
-# - Spark Streaming Driver Deployment on vm-1 (1.2G RAM, restartPolicy: Always) for Exp 5B Kill-Driver recovery
+# Apache Spark 3.5.3 Standalone Cluster on GCP Multi-AZ K3s (aligned with implementation_plan.md v7)
+# - Spark Master on vm-1 (512Mi–768Mi RAM)
+# - 4 Dedicated Spark Workers on vm-3..vm-6 (e2-highmem-4 32 GB RAM each, hostNetwork: true, 4 cores, 22G pool,
+#   24Gi limit, preserving ~8 GB OS Page Cache + SeaweedFS per VM; scaled 1 -> 2 -> 4 in Exp 3)
+# - Spark Streaming Driver Deployment on vm-1 (4Gi limit, 3g heap, restartPolicy: Always) for Exp 5B Kill-Driver
 ---
 apiVersion: v1
 kind: Service
@@ -42,7 +42,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: spark-master
-          image: bdsp/spark-lakehouse:3.5.3-arm64
+          image: DOCKER_HUB_USERNAME/bdsp-spark-lakehouse:3.5.3
           imagePullPolicy: IfNotPresent
           command: ["/opt/spark/bin/spark-class"]
           args:
@@ -61,7 +61,7 @@ spec:
                 fieldRef:
                   fieldPath: status.hostIP
             - name: SPARK_DAEMON_MEMORY
-              value: "256m"
+              value: "512m"
           ports:
             - containerPort: 7077
               name: spark
@@ -69,11 +69,11 @@ spec:
               name: webui
           resources:
             requests:
-              cpu: "100m"
-              memory: "256Mi"
+              cpu: "150m"
+              memory: "512Mi"
             limits:
-              cpu: "400m"
-              memory: "384Mi"
+              cpu: "800m"
+              memory: "768Mi"
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -105,7 +105,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: spark-worker
-          image: bdsp/spark-lakehouse:3.5.3-arm64
+          image: DOCKER_HUB_USERNAME/bdsp-spark-lakehouse:3.5.3
           imagePullPolicy: IfNotPresent
           command: ["/bin/bash", "-ec"]
           args:
@@ -114,8 +114,8 @@ spec:
               exec /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker \
                 "spark://${MASTER_IP}:7077" \
                 --host "${HOST_IP}" \
-                --cores 2 \
-                --memory 6500m \
+                --cores 4 \
+                --memory 22000m \
                 --webui-port 8081 \
                 --work-dir /data/spark-local
           env:
@@ -134,11 +134,11 @@ spec:
               name: webui
           resources:
             requests:
-              cpu: "1500m"
-              memory: "7000Mi"
+              cpu: "2500m"
+              memory: "18Gi"
             limits:
-              cpu: "1900m"
-              memory: "7680Mi"
+              cpu: "3800m"
+              memory: "24Gi"
           volumeMounts:
             - name: spark-local
               mountPath: /data/spark-local
@@ -175,7 +175,7 @@ spec:
       restartPolicy: Always
       containers:
         - name: streaming-driver
-          image: bdsp/spark-lakehouse:3.5.3-arm64
+          image: DOCKER_HUB_USERNAME/bdsp-spark-lakehouse:3.5.3
           imagePullPolicy: IfNotPresent
           command: ["/bin/bash", "-ec"]
           args:
@@ -183,12 +183,12 @@ spec:
               MASTER_IP=$(getent hosts spark-master.bdsp.svc.cluster.local | awk '{print $1}' | head -n1)
               exec /opt/spark/bin/spark-submit \
                 --master "spark://${MASTER_IP}:7077" \
-                --driver-memory 1024m \
-                --executor-memory 4g \
-                --executor-cores 2 \
+                --driver-memory 3g \
+                --executor-memory 10g \
+                --executor-cores 4 \
                 --conf spark.driver.host="${HOST_IP}" \
                 --conf spark.driver.bindAddress="${HOST_IP}" \
-                --conf spark.sql.shuffle.partitions=8 \
+                --conf spark.sql.shuffle.partitions=16 \
                 /opt/bdsp/src/processing/stream_speed_layer.py
           env:
             - name: PYTHONPATH
@@ -227,11 +227,11 @@ spec:
                   key: CLICKHOUSE_PASSWORD
           resources:
             requests:
-              cpu: "250m"
-              memory: "1024Mi"
+              cpu: "500m"
+              memory: "2048Mi"
             limits:
-              cpu: "800m"
-              memory: "1280Mi"
+              cpu: "2000m"
+              memory: "4096Mi"
           volumeMounts:
             - name: bdsp-code
               mountPath: /opt/bdsp
@@ -264,7 +264,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: batch-runner
-          image: bdsp/spark-lakehouse:3.5.3-arm64
+          image: DOCKER_HUB_USERNAME/bdsp-spark-lakehouse:3.5.3
           imagePullPolicy: IfNotPresent
           command: ["/bin/bash", "-ec", "sleep infinity"]
           env:
@@ -302,11 +302,11 @@ spec:
                   key: CLICKHOUSE_PASSWORD
           resources:
             requests:
-              cpu: "50m"
-              memory: "64Mi"
+              cpu: "100m"
+              memory: "128Mi"
             limits:
-              cpu: "800m"
-              memory: "1280Mi"
+              cpu: "2000m"
+              memory: "4096Mi"
           volumeMounts:
             - name: bdsp-code
               mountPath: /opt/bdsp

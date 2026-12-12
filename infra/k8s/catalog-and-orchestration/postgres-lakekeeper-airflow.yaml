@@ -65,16 +65,16 @@ spec:
             - containerPort: 5432
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "postgres"]
+              command: ["/bin/sh", "-c", "pg_isready -U ${POSTGRES_USER}"]
             initialDelaySeconds: 5
             periodSeconds: 5
           resources:
             requests:
-              cpu: "100m"
-              memory: "256Mi"
-            limits:
-              cpu: "500m"
+              cpu: "200m"
               memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1536Mi"
           volumeMounts:
             - name: pg-data
               mountPath: /var/lib/postgresql/data
@@ -125,15 +125,20 @@ spec:
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
+            - name: PG_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_USER
             - name: PG_PASS
               valueFrom:
                 secretKeyRef:
                   name: bdsp-secrets
                   key: POSTGRES_PASSWORD
             - name: LAKEKEEPER__PG_DATABASE_URL_READ
-              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+              value: "postgresql://$(PG_USER):$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
             - name: LAKEKEEPER__PG_DATABASE_URL_WRITE
-              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+              value: "postgresql://$(PG_USER):$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
             - name: LAKEKEEPER__PG_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
@@ -145,15 +150,20 @@ spec:
           imagePullPolicy: IfNotPresent
           args: ["serve"]
           env:
+            - name: PG_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_USER
             - name: PG_PASS
               valueFrom:
                 secretKeyRef:
                   name: bdsp-secrets
                   key: POSTGRES_PASSWORD
             - name: LAKEKEEPER__PG_DATABASE_URL_READ
-              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+              value: "postgresql://$(PG_USER):$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
             - name: LAKEKEEPER__PG_DATABASE_URL_WRITE
-              value: "postgresql://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
+              value: "postgresql://$(PG_USER):$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/lakekeeper"
             - name: LAKEKEEPER__PG_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
@@ -188,7 +198,7 @@ metadata:
   name: lakekeeper-init-warehouse
   namespace: bdsp
 spec:
-  backoffLimit: 6
+  backoffLimit: 12
   template:
     spec:
       restartPolicy: OnFailure
@@ -200,8 +210,13 @@ spec:
             - |
               apk add --no-cache curl >/dev/null
               LK="http://lakekeeper.bdsp.svc.cluster.local:8181"
+              S3_FILER="http://seaweedfs-s3.bdsp.svc.cluster.local:8888"
               until curl -fsS "${LK}/health" >/dev/null 2>&1; do
                 echo "Waiting for Lakekeeper..."
+                sleep 3
+              done
+              until curl -fsS "${S3_FILER}/" >/dev/null 2>&1; do
+                echo "Waiting for SeaweedFS Filer/S3..."
                 sleep 3
               done
               curl -fsS -X POST "${LK}/management/v1/bootstrap" \
@@ -305,7 +320,7 @@ spec:
         node-role: control
       containers:
         - name: airflow-standalone
-          image: bdsp/airflow-k8s:2.10.4-arm64
+          image: DOCKER_HUB_USERNAME/bdsp-airflow-k8s:2.10.4
           imagePullPolicy: IfNotPresent
           command: ["/bin/bash", "-ec"]
           args:
@@ -317,6 +332,11 @@ spec:
           env:
             - name: PYTHONPATH
               value: "/opt/bdsp"
+            - name: PG_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bdsp-secrets
+                  key: POSTGRES_USER
             - name: PG_PASS
               valueFrom:
                 secretKeyRef:
@@ -356,7 +376,7 @@ spec:
             - name: AIRFLOW__CORE__EXECUTOR
               value: "LocalExecutor"
             - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
-              value: "postgresql+psycopg2://postgres:$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/airflow"
+              value: "postgresql+psycopg2://$(PG_USER):$(PG_PASS)@postgres.bdsp.svc.cluster.local:5432/airflow"
             - name: AIRFLOW__CORE__LOAD_EXAMPLES
               value: "False"
             - name: AIRFLOW__WEBSERVER__WORKERS
@@ -366,11 +386,11 @@ spec:
               name: web
           resources:
             requests:
-              cpu: "200m"
-              memory: "768Mi"
+              cpu: "300m"
+              memory: "1024Mi"
             limits:
-              cpu: "800m"
-              memory: "1600Mi"
+              cpu: "1500m"
+              memory: "2560Mi"
           volumeMounts:
             - name: bdsp-code
               mountPath: /opt/bdsp

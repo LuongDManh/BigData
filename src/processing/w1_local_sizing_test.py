@@ -62,13 +62,16 @@ def main() -> int:
 
     bronze_gb_day = bronze_bytes / (1024 ** 3)
     silver_gb_day = silver_bytes / (1024 ** 3)
+    proj_366d_silver = silver_gb_day * 366
     proj_76d_silver = silver_gb_day * 76
     proj_60d_silver = silver_gb_day * 60
     proj_45d_silver = silver_gb_day * 45
 
-    if proj_76d_silver <= 70.0:
+    if proj_366d_silver <= 600.0:
+        decision = "KEEP_FULL_YEAR_366_DAYS (2023-09-16..2024-09-15 on 1.92TB GCP SeaweedFS)"
+    elif proj_76d_silver <= 60.0:
         decision = "KEEP_76_DAYS (2024-06-17..2024-09-15)"
-    elif proj_76d_silver <= 90.0:
+    elif proj_76d_silver <= 80.0:
         decision = "TRIM_TO_60_DAYS (2024-07-18..2024-09-15)"
     else:
         decision = "TRIM_TO_45_DAYS (2024-08-02..2024-09-15)"
@@ -81,7 +84,7 @@ def main() -> int:
         for r in sink_df.groupBy("lang").count().withColumnRenamed("count", "cnt").collect()
     }
     sink_rows_per_hour = sum(sink_counts.values()) / 24.0
-    proj_76d_ch_rows = int(sink_rows_per_hour * 24 * 76)
+    proj_366d_ch_rows = int(sink_rows_per_hour * 24 * 366)
 
     report = {
         "bronze_gb_per_day": round(bronze_gb_day, 3),
@@ -89,6 +92,7 @@ def main() -> int:
         "silver_rows_per_day": total_rows,
         "silver_bytes_per_row": round(bytes_per_row, 2),
         "projected_silver_gb": {
+            "366d_1yr": round(proj_366d_silver, 2),
             "76d": round(proj_76d_silver, 2),
             "60d": round(proj_60d_silver, 2),
             "45d": round(proj_45d_silver, 2),
@@ -97,9 +101,11 @@ def main() -> int:
         "v_sink_thresholds": {"en": args.v_sink_en, "vi": args.v_sink_vi},
         "sink_rows_per_day_by_lang": sink_counts,
         "sink_rows_per_hour_total": round(sink_rows_per_hour, 1),
-        "projected_76d_clickhouse_rows": proj_76d_ch_rows,
+        "projected_366d_clickhouse_rows": proj_366d_ch_rows,
         "v_sink_recommendation": (
-            "OK (< 35,000 rows/h)" if sink_rows_per_hour <= 35000 else "RAISE V_sink(en) from 100 -> 150"
+            "OK (< 45,000 rows/h for 16GB ClickHouse)"
+            if sink_rows_per_hour <= 45000
+            else "RAISE V_sink(en) from 100 -> 150"
         ),
     }
 

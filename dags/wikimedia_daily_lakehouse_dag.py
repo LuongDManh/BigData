@@ -1,7 +1,9 @@
 """
-Airflow DAG: Wikimedia Daily Lakehouse Pipeline (aligned with implementation_plan.md v5).
-Executes Spark batch jobs cleanly inside `deploy/spark-batch-runner` (which has Spark 3.5.3,
-/opt/bdsp mounted, PYTHONPATH=/opt/bdsp, S3_* & Lakekeeper REST Catalog env vars, and 1.28Gi RAM).
+Airflow DAGs: Wikimedia 1-Year Lakehouse Pipeline (aligned with implementation_plan.md v7).
+1. `wikimedia_daily_lakehouse_pipeline`: Daily incremental Bronze (--workers 2, <=3/IP) -> Silver -> EC -> Compaction.
+   Decoupled from full-year Gold ACF computation so historical backfills never recompute 1-year ACF per day!
+2. `wikimedia_full_gold_and_serving_sync`: Triggered once after backfill (or on-demand) to compute 1-year
+   Gold Z-scores, dense ACF (>=240 active hours), attention profiles, and idempotently sync ClickHouse (< cutoff_T).
 """
 
 from __future__ import annotations
@@ -23,27 +25,27 @@ SPARK_EXEC = (
     "--master spark://spark-master.bdsp.svc.cluster.local:7077 "
     "--conf spark.driver.host=spark-master.bdsp.svc.cluster.local "
     "--conf spark.driver.bindAddress=0.0.0.0 "
-    "--driver-memory 1024m --executor-memory 5g --executor-cores 2"
+    "--driver-memory 3g --executor-memory 20g --executor-cores 4 "
+    "--conf spark.sql.shuffle.partitions=32"
 )
 
-# Historical dates use `airflow dags backfill -s 2024-08-16 -e 2024-09-15 wikimedia_daily_lakehouse_pipeline`
 with DAG(
     dag_id="wikimedia_daily_lakehouse_pipeline",
     default_args=DEFAULT_ARGS,
-    description="Daily Bronze -> Silver -> EC -> Gold -> Idempotent ClickHouse cutoff_T orchestration",
+    description="Daily incremental Bronze (--workers 2) -> Silver -> SeaweedFS EC 10+4 -> Iceberg maintenance",
     schedule="@daily",
-    start_date=datetime(2024, 6, 17),
+    start_date=datetime(2023, 9, 16),
     end_date=datetime(2024, 9, 15),
     catchup=False,
     max_active_runs=1,
-    tags=["bdsp", "lakehouse", "wikimedia"],
-) as dag:
+    tags=["bdsp", "lakehouse", "wikimedia", "daily"],
+) as daily_dag:
 
     download_bronze_day = BashOperator(
         task_id="download_bronze_day",
         bash_command=(
             "python3 /opt/bdsp/src/ingestion/wikimedia_downloader.py "
-            "--start-date {{ ds }} --end-date {{ ds }} --workers 4"
+            "--start-date {{ ds }} --end-date {{ ds }} --workers 2"
         ),
     )
 
@@ -51,7 +53,7 @@ with DAG(
         task_id="etl_bronze_to_silver_day",
         bash_command=(
             f"{SPARK_EXEC} /opt/bdsp/src/processing/batch_bronze_to_silver_daily.py "
-            "--start-date {{ ds }} --end-date {{ ds }}"
+            "--start-date {{ ds }} --end-date {{ ds }} --batch-days 1"
         ),
     )
 
@@ -66,15 +68,6 @@ with DAG(
         ),
     )
 
-    gold_and_clickhouse_sync = BashOperator(
-        task_id="gold_and_clickhouse_sync",
-        bash_command=(
-            f"{SPARK_EXEC} /opt/bdsp/src/processing/batch_silver_to_gold.py "
-            "--export-start-ts '{{ ds }} 00:00:00' "
-            "--cutoff-ts '{{ var.value.get(\"lambda_cutoff_ts\", next_ds + \" 00:00:00\") }}'"
-        ),
-    )
-
     iceberg_maintenance = BashOperator(
         task_id="iceberg_compaction_and_expire",
         bash_command=(
@@ -83,4 +76,24 @@ with DAG(
         ),
     )
 
-    download_bronze_day >> etl_bronze_to_silver_day >> seal_bronze_ec_and_verify >> gold_and_clickhouse_sync >> iceberg_maintenance
+    download_bronze_day >> etl_bronze_to_silver_day >> seal_bronze_ec_and_verify >> iceberg_maintenance
+
+
+with DAG(
+    dag_id="wikimedia_full_gold_and_serving_sync",
+    default_args={**DEFAULT_ARGS, "depends_on_past": False},
+    description="Full-year Gold Analytics (Z_diurnal, Z_daily, Dense ACF) & Idempotent ClickHouse Serving Export (< cutoff_T)",
+    schedule=None,
+    start_date=datetime(2024, 9, 15),
+    catchup=False,
+    max_active_runs=1,
+    tags=["bdsp", "lakehouse", "gold", "clickhouse"],
+) as gold_dag:
+
+    gold_and_clickhouse_sync = BashOperator(
+        task_id="gold_and_clickhouse_sync",
+        bash_command=(
+            f"{SPARK_EXEC} /opt/bdsp/src/processing/batch_silver_to_gold.py "
+            "--cutoff-ts '{{ var.value.get(\"lambda_cutoff_ts\", \"2024-09-07 00:00:00\") }}'"
+        ),
+    )

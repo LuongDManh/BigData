@@ -1,7 +1,7 @@
-# SeaweedFS Tiered S3 Cluster (aligned with implementation_plan.md v5)
-# - 3 Raft Masters pinned across all 3 OCI accounts (seaweed-master=true: vm-1, vm-2, vm-5)
-# - volumeSizeLimitMB=2048 (2 GB/volume) + reduced volume_growth for 65 GB/node disks
-# - 6 Volume Servers (DaemonSet, hostNetwork: true, -max=30, --dataCenter=oci-asia, --rack=acc1|acc2|acc3)
+# SeaweedFS Tiered Multi-AZ S3 Cluster (aligned with implementation_plan.md v7 — 1.92 TB 1-Year Scale)
+# - 3 Raft Masters pinned across all 3 GCP Availability Zones (zone-a: vm-1, zone-b: vm-2, zone-c: vm-5)
+# - volumeSizeLimitMB=4096 (4 GB/volume) + tuned volume_growth for 350 GB/node SSDs
+# - 6 Volume Servers (DaemonSet, hostNetwork: true, -max=80 -> 320 GB/node, --dataCenter=gcp-us-central1, --rack=zone-a|zone-b|zone-c)
 # - Filer backed by PostgreSQL 16 + S3 Gateway (:8333)
 # - Init Job running `weed shell` -> `fs.configure -apply` isolating:
 #     * s3://bronze    (collection=bronze,    replication=000 -> sealed EC 10+4 + ec.balance)
@@ -15,11 +15,11 @@ metadata:
 data:
   master.toml: |
     [master.volume_growth]
-    # Reduced pre-allocation counts for 65 GB/node disks (30 x 2 GB slots per node)
-    copy_1 = 2
-    copy_2 = 2
+    # Tuned pre-allocation counts for 350 GB/node SSDs (80 x 4 GB slots per node = 480 slots / 1.92 TB)
+    copy_1 = 3
+    copy_2 = 3
     copy_3 = 1
-    copy_other = 1
+    copy_other = 2
     threshold = 0.90
 
   filer.toml: |
@@ -61,10 +61,10 @@ data:
       ]
     }
 ---
-# 3 Deterministically Pinned SeaweedFS Raft Masters (eliminates Raft hostPath drift on restart):
-#   seaweedfs-master-0 -> rack=acc1 (vm-1)
-#   seaweedfs-master-1 -> rack=acc2 (vm-2)
-#   seaweedfs-master-2 -> rack=acc3 (vm-5)
+# 3 Deterministically Pinned SeaweedFS Raft Masters across GCP Availability Zones:
+#   seaweedfs-master-0 -> rack=zone-a (vm-1)
+#   seaweedfs-master-1 -> rack=zone-b (vm-2)
+#   seaweedfs-master-2 -> rack=zone-c (vm-5)
 apiVersion: v1
 kind: Service
 metadata:
@@ -119,7 +119,7 @@ spec:
   template:
     metadata: { labels: { app: seaweedfs-master-0 } }
     spec:
-      nodeSelector: { seaweed-master: "true", rack: "acc1" }
+      nodeSelector: { seaweed-master: "true", rack: "zone-a" }
       containers:
         - name: master
           image: chrislusf/seaweedfs:3.79
@@ -128,7 +128,7 @@ spec:
             - "-ip=seaweedfs-master-0.bdsp.svc.cluster.local"
             - "-port=9333"
             - "-mdir=/data/master"
-            - "-volumeSizeLimitMB=2048"
+            - "-volumeSizeLimitMB=4096"
             - "-defaultReplication=010"
             - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
           ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
@@ -152,7 +152,7 @@ spec:
   template:
     metadata: { labels: { app: seaweedfs-master-1 } }
     spec:
-      nodeSelector: { seaweed-master: "true", rack: "acc2" }
+      nodeSelector: { seaweed-master: "true", rack: "zone-b" }
       containers:
         - name: master
           image: chrislusf/seaweedfs:3.79
@@ -161,7 +161,7 @@ spec:
             - "-ip=seaweedfs-master-1.bdsp.svc.cluster.local"
             - "-port=9333"
             - "-mdir=/data/master"
-            - "-volumeSizeLimitMB=2048"
+            - "-volumeSizeLimitMB=4096"
             - "-defaultReplication=010"
             - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
           ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
@@ -185,7 +185,7 @@ spec:
   template:
     metadata: { labels: { app: seaweedfs-master-2 } }
     spec:
-      nodeSelector: { seaweed-master: "true", rack: "acc3" }
+      nodeSelector: { seaweed-master: "true", rack: "zone-c" }
       containers:
         - name: master
           image: chrislusf/seaweedfs:3.79
@@ -194,7 +194,7 @@ spec:
             - "-ip=seaweedfs-master-2.bdsp.svc.cluster.local"
             - "-port=9333"
             - "-mdir=/data/master"
-            - "-volumeSizeLimitMB=2048"
+            - "-volumeSizeLimitMB=4096"
             - "-defaultReplication=010"
             - "-peers=seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
           ports: [{ containerPort: 9333, name: http }, { containerPort: 19333, name: grpc }]
@@ -230,18 +230,18 @@ spec:
           args:
             - |
               case "${NODE_NAME}" in
-                vm-1|vm-3) RACK="acc1" ;;
-                vm-2|vm-4) RACK="acc2" ;;
-                vm-5|vm-6) RACK="acc3" ;;
-                *) RACK="acc1" ;;
+                vm-1|vm-3) RACK="zone-a" ;;
+                vm-2|vm-4) RACK="zone-b" ;;
+                vm-5|vm-6) RACK="zone-c" ;;
+                *) RACK="zone-a" ;;
               esac
               mkdir -p /data/sw/volumes
               exec weed volume \
                 -ip="${HOST_IP}" \
                 -port=8082 \
                 -dir=/data/sw/volumes \
-                -max=30 \
-                -dataCenter=oci-asia \
+                -max=80 \
+                -dataCenter=gcp-us-central1 \
                 -rack="${RACK}" \
                 -mserver="seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
           env:
@@ -260,11 +260,11 @@ spec:
               name: grpc
           resources:
             requests:
-              cpu: "150m"
-              memory: "256Mi"
+              cpu: "200m"
+              memory: "384Mi"
             limits:
-              cpu: "1000m"
-              memory: "640Mi"
+              cpu: "1500m"
+              memory: "1536Mi"
           volumeMounts:
             - name: sw-volumes
               mountPath: /data/sw
@@ -372,11 +372,11 @@ spec:
               name: filer-http
           resources:
             requests:
-              cpu: "200m"
-              memory: "256Mi"
+              cpu: "250m"
+              memory: "384Mi"
             limits:
-              cpu: "1000m"
-              memory: "512Mi"
+              cpu: "1500m"
+              memory: "1024Mi"
           volumeMounts:
             - name: rendered-config
               mountPath: /etc/seaweedfs

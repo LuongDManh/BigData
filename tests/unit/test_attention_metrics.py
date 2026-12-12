@@ -6,7 +6,7 @@ import math
 import unittest
 
 from src.ingestion.langlinks_parser import unescape_mysql_str
-from src.processing.constants import ALPHA_DAILY, ALPHA_HOURLY, BETA_GROWTH
+from src.processing.constants import ALPHA_DAILY, ALPHA_HOURLY, BETA_GROWTH, min_recurring_active_hours
 
 
 def z_diurnal(views: float, mu: float | None, sigma: float | None) -> float:
@@ -53,6 +53,11 @@ class TestAttentionMetrics(unittest.TestCase):
     def test_langlinks_mysql_unescape(self) -> None:
         self.assertEqual(unescape_mysql_str("Typhoon Yagi (2024)"), "Typhoon_Yagi_(2024)")
         self.assertEqual(unescape_mysql_str("Newton\\'s laws"), "Newton's_laws")
+
+    def test_min_recurring_active_hours_scales_to_full_year(self) -> None:
+        self.assertEqual(min_recurring_active_hours(24 * 14), 48)
+        self.assertEqual(min_recurring_active_hours(24 * 76), 50)
+        self.assertEqual(min_recurring_active_hours(24 * 366), 240)
 
 
 if __name__ == "__main__":

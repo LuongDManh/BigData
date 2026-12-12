@@ -1,13 +1,12 @@
-# Global non-secret cluster parameters (aligned with implementation_plan.md v5)
-cluster_datacenter: "oci-asia"
-tailscale_tag: "tag:bdsp-node"
-tailscale_udp_port: 41641
-w1_max_rtt_ms: 10.0
+# Global non-secret cluster parameters (aligned with implementation_plan.md v7 — GCP Multi-AZ 1-Year Scale)
+cluster_datacenter: "gcp-us-central1"
+vpc_max_rtt_ms: 5.0
 
-# Pinned K3s ARM64 release
+# Pinned K3s release
 k3s_version: "v1.31.4+k3s1"
 
-# Standard local data directories on 100 GB Boot Volumes
+# Standard local data directories on 380 GB pd-balanced SSD Boot Volumes
+bdsp_code_dir: "/opt/bdsp"
 seaweed_data_dir: "/data/sw"
 spark_local_dir: "/data/spark-local"
 clickhouse_data_dir: "/data/clickhouse"
@@ -17,5 +16,5 @@ kafka_data_dir: "/data/kafka"
 postgres_data_dir: "/data/postgres"
 backup_dir: "/data/backups"
 
-# Off-account backup retention (days)
+# Cross-AZ backup retention (days)
 backup_retention_days: 7

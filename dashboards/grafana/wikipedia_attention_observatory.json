@@ -124,7 +124,7 @@
     {
       "id": 9,
       "type": "row",
-      "title": "3. 6-Node OCI ARM64 Cluster Telemetry (Prometheus)",
+      "title": "3. 6-Node GCP Multi-AZ Cluster Telemetry (Prometheus)",
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 25 }
     },
     {
@@ -143,7 +143,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Cluster Memory Used % (12 GB/node)",
+      "title": "Cluster Memory Used % (32 GB/node)",
       "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
       "gridPos": { "h": 7, "w": 8, "x": 8, "y": 26 },
       "targets": [
@@ -156,12 +156,12 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Tailscale Mesh Throughput (tailscale0 MB/s)",
+      "title": "GCP VPC Network Throughput (MB/s)",
       "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
       "gridPos": { "h": 7, "w": 8, "x": 16, "y": 26 },
       "targets": [
         {
-          "expr": "rate(node_network_transmit_bytes_total{device=\"tailscale0\"}[30s]) / 1048576",
+          "expr": "sum by (node) (rate(node_network_transmit_bytes_total{device!~\"lo|cni.*|flannel.*|veth.*|docker.*|cali.*\"}[30s])) / 1048576",
           "legendFormat": "{{node}} TX MB/s"
         }
       ]

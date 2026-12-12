@@ -1,7 +1,7 @@
-# Serving & Observability Stack on vm-2 (node-role=serving) + Node Exporter on all 6 VMs
-# - ClickHouse 24.8 ARM64 (max_server_memory_usage=5.0 GB, Prometheus endpoint :9363)
+# Serving & Observability Stack on vm-2 (e2-highmem-4 32 GB RAM, node-role=serving) + Node Exporter on all 6 VMs
+# - ClickHouse 24.8 (max_server_memory_usage=16.0 GB for 1-year serving tables, Prometheus endpoint :9363)
 # - Prometheus scraping all 6 VMs' node-exporter + ClickHouse
-# - Grafana 11.3 with official ClickHouse plugin & provisioned ClickHouse/Prometheus datasources
+# - Grafana 11.3 with version-pinned ClickHouse plugin (4.5.0) & provisioned datasources
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -11,7 +11,7 @@ metadata:
 data:
   memory_and_metrics.xml: |
     <clickhouse>
-      <max_server_memory_usage>5000000000</max_server_memory_usage>
+      <max_server_memory_usage>16000000000</max_server_memory_usage>
       <max_concurrent_queries>32</max_concurrent_queries>
       <prometheus>
         <endpoint>/metrics</endpoint>
@@ -93,11 +93,11 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: "300m"
-              memory: "2048Mi"
+              cpu: "500m"
+              memory: "4096Mi"
             limits:
-              cpu: "1500m"
-              memory: "5376Mi"
+              cpu: "3000m"
+              memory: "18432Mi"
           volumeMounts:
             - name: ch-data
               mountPath: /var/lib/clickhouse
@@ -361,7 +361,7 @@ spec:
                   name: bdsp-secrets
                   key: GRAFANA_ADMIN_PASSWORD
             - name: GF_INSTALL_PLUGINS
-              value: "grafana-clickhouse-datasource"
+              value: "grafana-clickhouse-datasource 4.5.0"
             - name: CLICKHOUSE_USER
               valueFrom:
                 secretKeyRef:

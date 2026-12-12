@@ -37,6 +37,17 @@ def make_version_ts(run_epoch_sec: int, batch_id: int) -> int:
     return (int(run_epoch_sec) << 20) + int(batch_id)
 
 
+def min_recurring_active_hours(total_period_hours: int) -> int:
+    """
+    Scales the minimum active-hour floor for dense zero-filled ACF proportionally to dataset span
+    (~2.73% of period hours, with a 48-hour minimum floor):
+      - 76 days  (1,824 hours) -> 50 active hours
+      - 366 days (8,784 hours) -> 240 active hours
+    Prevents 1-year dense cross-join explosion while preserving all genuine daily/weekly periodic pages.
+    """
+    return max(48, int(round(0.0273224 * max(1, int(total_period_hours)))))
+
+
 def passes_sink_predicate(lang: str, page_title: str, total_views: int) -> bool:
     """Pure-Python reference of deterministic SinkPredicate (`!is_system_page AND total_views >= V_sink`)."""
     if SYSTEM_PAGE_RE.match(page_title):

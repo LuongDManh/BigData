@@ -1,43 +1,58 @@
-# Phân hệ 1: Hạ tầng Tự động hóa (Ansible + Tailscale + K3s ARM64)
+# Phân hệ 1: Hạ tầng Tự động hóa trên Google Cloud (Ansible + GCP Multi-AZ VPC + K3s)
 
-## 1. Chuẩn bị trên Oracle Cloud (Trước khi chạy Ansible)
-1. Mỗi thành viên (3 tài khoản OCI Always Free trong cùng 1 Home Region Châu Á) tạo **2 VM `VM.Standard.A1.Flex`** (`2 OCPU`, `12 GB RAM`, `100 GB Boot Volume`, Ubuntu 24.04 ARM64). Không tạo máy AMD Micro để giữ trọn `200 GB` Block Volume/tài khoản.
-2. Đặt 3 dải VCN CIDR không trùng lặp:
-   - Account 1 (`vm-1`, `vm-3`): `10.1.0.0/16`
-   - Account 2 (`vm-2`, `vm-4`): `10.2.0.0/16`
-   - Account 3 (`vm-5`, `vm-6`): `10.3.0.0/16`
-3. Trong **OCI Security List** của cả 3 VCN, thêm Ingress Rule mở **UDP port `41641`** (`0.0.0.0/0`) để Tailscale thiết lập kết nối Direct WireGuard P2P, và TCP port `22` (SSH từ IP nhóm).
-4. Trong **Tailscale Admin Console**:
-   - Thêm tag `tag:bdsp-node` trong ACLs (`tagOwners`).
-   - Tạo 1 **Reusable Auth Key** gắn sẵn `tag:bdsp-node`.
+## 1. Khởi tạo 6 VM `e2-highmem-4` (`380 GB SSD/node`) trên GCP (`us-central1-a/b/c`)
+Sau khi bấm *"Upgrade to full account"* trên GCP Console để mở trần `24 vCPU` (vẫn dùng \$300 Free Trial credit), chạy lệnh `gcloud` tạo nhanh 6 VM trên 3 Availability Zones trong cùng `default` VPC:
+
+```bash
+# Zone A: vm-1 (Control) & vm-3 (Worker 1)
+gcloud compute instances create vm-1 vm-3 \
+  --zone=us-central1-a --machine-type=e2-highmem-4 \
+  --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \
+  --boot-disk-size=380GB --boot-disk-type=pd-balanced --tags=bdsp-node
+
+# Zone B: vm-2 (Serving) & vm-4 (Worker 2)
+gcloud compute instances create vm-2 vm-4 \
+  --zone=us-central1-b --machine-type=e2-highmem-4 \
+  --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \
+  --boot-disk-size=380GB --boot-disk-type=pd-balanced --tags=bdsp-node
+
+# Zone C: vm-5 (Worker 3 + Seaweed Master-2) & vm-6 (Worker 4)
+gcloud compute instances create vm-5 vm-6 \
+  --zone=us-central1-c --machine-type=e2-highmem-4 \
+  --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \
+  --boot-disk-size=380GB --boot-disk-type=pd-balanced --tags=bdsp-node
+
+# Mở cổng truy cập Web UI (Grafana :30300, K3s API :6443) từ IP máy cá nhân của bạn:
+MY_IP="$(curl -fsSL https://ifconfig.me)/32"
+gcloud compute firewall-rules create allow-bdsp-admin \
+  --allow=tcp:22,tcp:6443,tcp:30300,tcp:8088 --source-ranges="${MY_IP}" --target-tags=bdsp-node
+```
+*(Mạng nội bộ `default` của GCP đã có sẵn rule `default-allow-internal` cho phép toàn bộ giao thức giữa 6 VM trong `10.128.0.0/20` với `RTT < 0.5 ms`, không cần cài Tailscale).*
 
 ## 2. Cấu hình Inventory & Secrets (Không commit lên Git)
 ```bash
 cp infra/ansible/inventory/hosts.example.ini infra/ansible/inventory/hosts.ini
 cp infra/ansible/group_vars/vault.example.yml infra/ansible/group_vars/vault.yml
-# Điền IP công khai 6 VM vào hosts.ini, điền Tailscale Auth Key & SSH backup key vào vault.yml
+# Điền External IP & Private VPC IP (10.128.0.x) của 6 VM vào hosts.ini, điền SSH backup key vào vault.yml
 ansible-vault encrypt infra/ansible/group_vars/vault.yml
 ```
 
-## 3. Chạy Tuần 1 — OS Tuning, Tailscale Direct P2P & Cổng Đo Kiểm W1
+## 3. Chạy Playbook 01 — OS Tuning, Đồng bộ `/opt/bdsp`, Cài Docker & Đo Kiểm Mạng VPC
 ```bash
 cd infra/ansible
-ansible-playbook -i inventory/hosts.ini playbooks/01_os_tailscale_and_w1_bench.yml --ask-vault-pass
+ansible-playbook -i inventory/hosts.ini playbooks/01_os_tailscale_and_w1_bench.yml
 ```
-Playbook tự động kiểm tra:
-- Cả 6 VM là `aarch64`, mở `UDP 41641` trong `iptables` của OCI Ubuntu.
-- **Cổng W1 Gate 1:** `tailscale ping` từ `vm-1` tới 5 node còn lại phải là **Direct P2P (không qua DERP)** và **`RTT < 10 ms`**.
-- Xuất bảng thông lượng **`iperf3`** (4 luồng song song) vào `/tmp/w1_iperf3_matrix.csv` trên `vm-1`.
-- Cài sẵn Docker trên `vm-1` để chạy thử script ETL 24 file bằng Spark `local[2]` ngay trong Tuần 1.
+Playbook tự động:
+- Đặt hostname chuẩn `vm-1..vm-6`, tinh chỉnh kernel `sysctl`/`nofile`, tạo các thư mục dữ liệu SSD và đồng bộ mã nguồn vào `/opt/bdsp` trên cả 6 máy.
+- Kiểm tra `RTT < 5 ms` và xuất bảng thông lượng **`iperf3`** (4 luồng song song qua VPC Multi-AZ) vào `/tmp/gcp_vpc_iperf3_matrix.csv` trên `vm-1`.
+- Cài Docker Engine trên `vm-1` để build & push 2 custom images lên Docker Hub cá nhân.
 
-*(Sau khi Tailscale hoạt động, đổi `ansible_host` trong `hosts.ini` sang IP Tailscale `100.x.y.z` để quản trị toàn bộ cụm qua mạng riêng mã hóa).*
-
-## 4. Chạy Nửa Cuối Tuần 2 — Dựng Cụm K3s 6-Node & Backup 6 Giờ
+## 4. Chạy Playbook 02 — Dựng Cụm K3s 6-Node Multi-AZ & Backup 6 Giờ Chéo Zone
 ```bash
 cd infra/ansible
 ansible-playbook -i inventory/hosts.ini playbooks/02_k3s_cluster_and_backups.yml --ask-vault-pass
 export KUBECONFIG=$(pwd)/kubeconfig.yaml
-kubectl get nodes -L node-role,rack,seaweed-master
+kubectl get nodes -L node-role,rack,gcp-zone,seaweed-master
 ```
 
 ## 5. Kiểm định Sức khỏe Cụm

@@ -1,25 +1,22 @@
 ---
-# Playbook 01: OS Tuning, OCI Firewall, Tailscale Direct P2P, W1 Network Gate (RTT < 10ms + iperf3),
-#              and Docker on vm-1 for W1 Spark local[2] 24-file sizing test.
+# Playbook 01: GCP Multi-AZ OS Tuning, Hostname Setup (vm-1..6), /opt/bdsp Code Sync,
+#              VPC Network Gate (RTT < 5 ms + iperf3), and Docker on vm-1 for Image Build/Push.
 # Usage:
 #   ansible-playbook -i infra/ansible/inventory/hosts.ini \
 #     infra/ansible/playbooks/01_os_tailscale_and_w1_bench.yml --ask-vault-pass
 
-- name: "Step 1: OS Tuning, Local Data Directories, OCI Firewall & Tailscale Mesh"
+- name: "Step 1: OS Tuning, Hostnames, Local Data Directories & Code Sync across 6 GCP VMs"
   hosts: all
   become: true
   vars_files:
     - ../group_vars/all.yml
-    - ../group_vars/vault.yml
 
   tasks:
-    - name: Verify ARM64 (aarch64) architecture on OCI Ampere A1 VMs
-      ansible.builtin.assert:
-        that:
-          - ansible_architecture == "aarch64"
-        fail_msg: "Expected ARM64 (aarch64) Ampere A1 VM, found {{ ansible_architecture }}."
+    - name: Set deterministic OS hostname (vm-1..vm-6) for K3s node naming & SeaweedFS rack mapping
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
 
-    - name: Install base system & benchmarking packages
+    - name: Install base system, Python runtime & benchmarking packages
       environment:
         DEBIAN_FRONTEND: noninteractive
       ansible.builtin.apt:
@@ -29,12 +26,13 @@
           - gnupg
           - jq
           - iperf3
+          - iputils-ping
           - sqlite3
           - rsync
           - lz4
-          - iptables-persistent
-          - netfilter-persistent
+          - tmux
           - python3-pip
+          - python3-venv
         state: present
         update_cache: true
 
@@ -50,26 +48,67 @@
         - { key: "fs.file-max", value: "2097152" }
         - { key: "net.ipv4.ip_forward", value: "1" }
         - { key: "net.ipv6.conf.all.forwarding", value: "1" }
-        - { key: "net.core.rmem_max", value: "16777216" }
-        - { key: "net.core.wmem_max", value: "16777216" }
-        - { key: "net.ipv4.tcp_rmem", value: "4096 87380 16777216" }
-        - { key: "net.ipv4.tcp_wmem", value: "4096 65536 16777216" }
+        - { key: "net.core.rmem_max", value: "33554432" }
+        - { key: "net.core.wmem_max", value: "33554432" }
+        - { key: "net.ipv4.tcp_rmem", value: "4096 87380 33554432" }
+        - { key: "net.ipv4.tcp_wmem", value: "4096 65536 33554432" }
 
     - name: Raise open-file limits (nofile) for Spark, SeaweedFS, Kafka & ClickHouse
       ansible.builtin.copy:
         dest: /etc/security/limits.d/99-bdsp-nofile.conf
         mode: "0644"
         content: |
-          * soft nofile 65536
-          * hard nofile 65536
-          root soft nofile 65536
-          root hard nofile 65536
+          * soft nofile 131072
+          * hard nofile 131072
+          root soft nofile 131072
+          root hard nofile 131072
 
-    - name: Create SeaweedFS local data directory on all 6 VMs (65 GB budget per node)
+    - name: Create SeaweedFS local SSD directory on all 6 VMs (350 GB budget per node)
       ansible.builtin.file:
         path: "{{ seaweed_data_dir }}"
         state: directory
         mode: "0755"
+
+    - name: Create /opt/bdsp workspace directory on all 6 VMs (for 6-IP ingestion, DAGs, Replay & Grafana)
+      ansible.builtin.file:
+        path: "{{ bdsp_code_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Sync repository code & configs to /opt/bdsp on all 6 VMs
+      ansible.builtin.copy:
+        src: "../../../{{ item }}"
+        dest: "{{ bdsp_code_dir }}/"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+      loop:
+        - src
+        - dags
+        - sql
+        - dashboards
+        - experiments
+        - tests
+        - infra
+        - requirements.txt
+        - README.md
+
+    - name: Normalize Unix LF line endings on synced shell & Python scripts (Windows controller safe)
+      ansible.builtin.shell: |
+        find "{{ bdsp_code_dir }}" -type f \( -name "*.sh" -o -name "*.py" \) -exec sed -i 's/\r$//' {} +
+        chmod +x "{{ bdsp_code_dir }}"/experiments/*.sh "{{ bdsp_code_dir }}"/infra/k8s/*.sh
+      changed_when: false
+
+    - name: Install lightweight Python ingestion/replay dependencies on all 6 VMs
+      ansible.builtin.shell: |
+        pip3 install --no-cache-dir --break-system-packages \
+          boto3==1.35.90 botocore==1.35.90 requests==2.32.3 \
+          confluent-kafka==2.6.1 lz4==4.3.3 clickhouse-connect==0.8.9 python-dotenv==1.0.1 || \
+        pip3 install --no-cache-dir \
+          boto3==1.35.90 botocore==1.35.90 requests==2.32.3 \
+          confluent-kafka==2.6.1 lz4==4.3.3 clickhouse-connect==0.8.9 python-dotenv==1.0.1
+      changed_when: false
 
     - name: Create Kafka data directory on Control Node (vm-1, uid=1000 for apache/kafka)
       ansible.builtin.file:
@@ -113,7 +152,7 @@
         mode: "0777"
       when: node_role == "worker"
 
-    - name: Create off-account backup directory on vm-5 (Account 3, owned by {{ ansible_user }})
+    - name: Create cross-AZ backup directory on vm-5 (zone-c, owned by {{ ansible_user }})
       ansible.builtin.file:
         path: "{{ backup_dir }}"
         state: directory
@@ -122,71 +161,15 @@
         mode: "0755"
       when: inventory_hostname in groups['backup_targets']
 
-    - name: Open UDP 41641 for Tailscale Direct P2P in OCI Ubuntu iptables
-      ansible.builtin.iptables:
-        chain: INPUT
-        protocol: udp
-        destination_port: "{{ tailscale_udp_port }}"
-        jump: ACCEPT
-        action: insert
-        rule_num: 1
-
-    - name: Allow all cluster traffic arriving via encrypted tailscale0 interface
-      ansible.builtin.iptables:
-        chain: INPUT
-        in_interface: tailscale0
-        jump: ACCEPT
-        action: insert
-        rule_num: 1
-
-    - name: Allow forwarding across tailscale0 for K3s pods
-      ansible.builtin.iptables:
-        chain: FORWARD
-        in_interface: tailscale0
-        jump: ACCEPT
-        action: insert
-        rule_num: 1
-
-    - name: Persist iptables rules across reboots
-      ansible.builtin.command: netfilter-persistent save
-      changed_when: false
-
-    - name: Install Tailscale if not already present
-      ansible.builtin.shell: |
-        curl -fsSL https://tailscale.com/install.sh | sh
-      args:
-        creates: /usr/bin/tailscale
-
-    - name: Enable and start tailscaled service
-      ansible.builtin.systemd:
-        name: tailscaled
-        enabled: true
-        state: started
-
-    - name: Join Tailscale mesh with tagged auth key (Direct P2P)
-      ansible.builtin.command: >
-        tailscale up
-        --auth-key={{ tailscale_auth_key }}
-        --advertise-tags={{ tailscale_tag }}
-        --hostname={{ inventory_hostname }}
-        --accept-dns=true
-      no_log: true
-      changed_when: false
-
-    - name: Fetch assigned Tailscale IPv4 address on each VM
-      ansible.builtin.command: tailscale ip -4
-      register: ts_ip_cmd
-      changed_when: false
-
-    - name: Record discovered Tailscale IP fact
+    - name: Record discovered GCP Private VPC IPv4 address
       ansible.builtin.set_fact:
-        discovered_tailscale_ip: "{{ ts_ip_cmd.stdout | trim }}"
+        discovered_vpc_ip: "{{ private_ip | default(ansible_default_ipv4.address) }}"
 
-    - name: Display node Tailscale IP
+    - name: Display node GCP Zone & Private VPC IP
       ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} ({{ oci_account }}/{{ rack }}) -> Tailscale IP: {{ discovered_tailscale_ip }}"
+        msg: "{{ inventory_hostname }} ({{ gcp_zone | default('us-central1') }}/{{ rack }}) -> VPC IP: {{ discovered_vpc_ip }}"
 
-- name: "Step 2: Install Docker Engine on vm-1 for W1 Spark local[2] 24-File Sizing Gate"
+- name: "Step 2: Install Docker Engine on vm-1 for Building & Pushing Custom Images to Docker Hub"
   hosts: k3s_server
   become: true
   tasks:
@@ -196,7 +179,7 @@
       args:
         creates: /usr/bin/docker
 
-    - name: Add ubuntu user to docker group
+    - name: Add {{ ansible_user }} to docker group
       ansible.builtin.user:
         name: "{{ ansible_user }}"
         groups: docker
@@ -208,58 +191,52 @@
         enabled: true
         state: started
 
-- name: "Step 3: W1 Gate 1 — Tailscale Direct P2P (RTT < 10 ms) & iperf3 Baseline Matrix"
+- name: "Step 3: GCP Multi-AZ VPC Network Gate (RTT < 5 ms) & iperf3 Baseline Matrix"
   hosts: all
   become: true
-  vars_files:
-    - ../group_vars/all.yml
   tasks:
     - name: Start temporary iperf3 server daemon on non-control nodes
-      ansible.builtin.shell: "nohup iperf3 -s -D -B {{ discovered_tailscale_ip }} >/dev/null 2>&1"
+      ansible.builtin.shell: "nohup iperf3 -s -D -B {{ discovered_vpc_ip }} >/dev/null 2>&1"
       when: inventory_hostname != "vm-1"
       changed_when: false
 
-- name: "Step 4: Execute Gate 1 RTT & iperf3 Checks from vm-1"
+- name: "Step 4: Execute VPC RTT & iperf3 Throughput Checks from vm-1"
   hosts: k3s_server
   become: true
   vars_files:
     - ../group_vars/all.yml
   tasks:
-    - name: Verify Tailscale Direct P2P (non-DERP) and RTT < {{ w1_max_rtt_ms }} ms to every peer
+    - name: Verify GCP Private VPC RTT < {{ vpc_max_rtt_ms }} ms to every peer
       ansible.builtin.shell: |
         set -euo pipefail
-        OUT=$(tailscale ping -c 5 --until-direct=true "{{ hostvars[item]['discovered_tailscale_ip'] }}")
-        echo "=== {{ item }} ({{ hostvars[item]['oci_account'] }}) ==="
+        OUT=$(ping -c 4 "{{ hostvars[item]['discovered_vpc_ip'] }}")
+        echo "=== {{ item }} ({{ hostvars[item]['rack'] }}) ==="
         echo "$OUT"
-        if echo "$OUT" | grep -qi "via DERP" && ! echo "$OUT" | grep -qi "via [0-9]"; then
-          echo "ERROR: Connection to {{ item }} fell back to DERP relay! Open UDP {{ tailscale_udp_port }} on OCI Security List." >&2
-          exit 1
-        fi
-        LAST_MS=$(echo "$OUT" | grep -oE 'in [0-9]+(\.[0-9]+)?ms' | tail -n1 | grep -oE '[0-9]+(\.[0-9]+)?')
-        awk -v rtt="$LAST_MS" -v max="{{ w1_max_rtt_ms }}" 'BEGIN { if (rtt+0 >= max+0) { printf("GATE FAILED: RTT %.2f ms >= %.2f ms (check Home Region!)\n", rtt, max) > "/dev/stderr"; exit 1 } }'
+        AVG_MS=$(echo "$OUT" | awk -F'/' '/rtt|round-trip/ {print $5}')
+        awk -v rtt="$AVG_MS" -v max="{{ vpc_max_rtt_ms }}" 'BEGIN { if (rtt+0 >= max+0) { printf("GATE FAILED: RTT %.2f ms >= %.2f ms\n", rtt, max) > "/dev/stderr"; exit 1 } }'
       args:
         executable: /bin/bash
       loop: "{{ groups['all'] | difference(['vm-1']) }}"
       register: ping_results
       changed_when: false
 
-    - name: Run 10-second iperf3 throughput matrix from vm-1 to all peers over Tailscale
+    - name: Run 5-second iperf3 throughput matrix from vm-1 to all peers over GCP VPC
       ansible.builtin.shell: |
         set -euo pipefail
-        echo "peer,account,sender_mbps,receiver_mbps" > /tmp/w1_iperf3_matrix.csv
+        echo "peer,rack,sender_mbps,receiver_mbps" > /tmp/gcp_vpc_iperf3_matrix.csv
         {% for peer in groups['all'] | difference(['vm-1']) %}
-        JSON=$(iperf3 -c "{{ hostvars[peer]['discovered_tailscale_ip'] }}" -t 10 -P 4 -J)
+        JSON=$(iperf3 -c "{{ hostvars[peer]['discovered_vpc_ip'] }}" -t 5 -P 4 -J)
         SEND=$(echo "$JSON" | jq '.end.sum_sent.bits_per_second / 1000000')
         RECV=$(echo "$JSON" | jq '.end.sum_received.bits_per_second / 1000000')
-        echo "{{ peer }},{{ hostvars[peer]['oci_account'] }},${SEND},${RECV}" >> /tmp/w1_iperf3_matrix.csv
+        echo "{{ peer }},{{ hostvars[peer]['rack'] }},${SEND},${RECV}" >> /tmp/gcp_vpc_iperf3_matrix.csv
         {% endfor %}
-        cat /tmp/w1_iperf3_matrix.csv
+        cat /tmp/gcp_vpc_iperf3_matrix.csv
       args:
         executable: /bin/bash
       register: iperf_report
       changed_when: false
 
-    - name: Print W1 iperf3 Throughput Matrix
+    - name: Print GCP VPC iperf3 Throughput Matrix
       ansible.builtin.debug:
         var: iperf_report.stdout_lines
 

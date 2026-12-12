@@ -1,59 +1,54 @@
 ---
-# Verification Playbook: End-to-End Cluster Health Check (W1–W3+)
+# Verification Playbook: End-to-End GCP Multi-AZ Cluster Health Check (v7)
 # Checks:
-#   1. Tailscale Direct P2P & RTT < 10 ms
-#   2. K3s 6/6 nodes Ready + rack/node-role labels
-#   3. SeaweedFS fs.configure collections (bronze & lakehouse) & volume slots (when deployed)
-#   4. Lakekeeper Iceberg REST Catalog health endpoint :8181/health (when deployed)
+#   1. GCP Private VPC RTT < 5 ms & /data/sw SSD headroom
+#   2. K3s 6/6 nodes Ready + rack (zone-a/b/c) & node-role labels
+#   3. SeaweedFS fs.configure collections (bronze & lakehouse)
+#   4. Lakekeeper Iceberg REST Catalog health endpoint :8181/health
 # Usage:
 #   ansible-playbook -i infra/ansible/inventory/hosts.ini infra/ansible/playbooks/verify_cluster_health.yml
 
-- name: "Verify Tailscale & K3s Cluster Health"
+- name: "Verify GCP VPC & Node SSD Headroom"
   hosts: all
   become: true
   vars_files:
     - ../group_vars/all.yml
   tasks:
-    - name: Get Tailscale IPv4
-      ansible.builtin.command: tailscale ip -4
-      register: ts_ip_out
-      changed_when: false
-
-    - name: Store Tailscale IP fact
+    - name: Store Private VPC IP fact
       ansible.builtin.set_fact:
-        ts_ip: "{{ ts_ip_out.stdout | trim }}"
+        vpc_ip: "{{ private_ip | default(ansible_default_ipv4.address) }}"
 
-    - name: Check available disk space on /data/sw (must have >= 55 GB total partition headroom)
+    - name: Check available SSD space on /data/sw (target ~350 GB budget per node)
       ansible.builtin.shell: "df -BG {{ seaweed_data_dir }} | awk 'NR==2 {print $2, $4, $5}'"
       register: disk_info
       changed_when: false
 
-    - name: Report disk usage per node
+    - name: Report SSD usage per node
       ansible.builtin.debug:
         msg: "{{ inventory_hostname }} ({{ rack }}): size/avail/use% = {{ disk_info.stdout }}"
 
-- name: "Verify Control Plane, Direct P2P, SeaweedFS & Lakekeeper from vm-1"
+- name: "Verify Control Plane, VPC RTT, SeaweedFS & Lakekeeper from vm-1"
   hosts: k3s_server
   become: true
   vars_files:
     - ../group_vars/all.yml
   tasks:
-    - name: Verify Tailscale Direct P2P and RTT < {{ w1_max_rtt_ms }} ms
+    - name: Verify GCP Private VPC RTT < {{ vpc_max_rtt_ms }} ms
       ansible.builtin.shell: |
         set -euo pipefail
-        OUT=$(tailscale ping -c 3 --until-direct=true "{{ hostvars[item]['ts_ip'] }}")
-        LAST_MS=$(echo "$OUT" | grep -oE 'in [0-9]+(\.[0-9]+)?ms' | tail -n1 | grep -oE '[0-9]+(\.[0-9]+)?')
-        if [ -z "$LAST_MS" ]; then echo "ERROR: Could not parse RTT for {{ item }}" >&2; exit 1; fi
-        echo "{{ item }} -> ${LAST_MS} ms"
-        awk -v rtt="$LAST_MS" -v max="{{ w1_max_rtt_ms }}" 'BEGIN { if (rtt+0 >= max+0) exit 1 }'
+        OUT=$(ping -c 3 "{{ hostvars[item]['vpc_ip'] }}")
+        AVG_MS=$(echo "$OUT" | awk -F'/' '/rtt|round-trip/ {print $5}')
+        if [ -z "$AVG_MS" ]; then echo "ERROR: Could not parse RTT for {{ item }}" >&2; exit 1; fi
+        echo "{{ item }} -> ${AVG_MS} ms"
+        awk -v rtt="$AVG_MS" -v max="{{ vpc_max_rtt_ms }}" 'BEGIN { if (rtt+0 >= max+0) exit 1 }'
       args:
         executable: /bin/bash
       loop: "{{ groups['all'] | difference(['vm-1']) }}"
       register: rtt_check
       changed_when: false
 
-    - name: Check K3s node status & labels
-      ansible.builtin.command: kubectl get nodes -L node-role,rack,seaweed-master
+    - name: Check K3s node status & Multi-AZ labels
+      ansible.builtin.command: kubectl get nodes -L node-role,rack,gcp-zone,seaweed-master
       register: k3s_nodes
       changed_when: false
 
@@ -71,7 +66,7 @@
       ansible.builtin.shell: |
         SW_POD=$(kubectl -n bdsp get pod -l app=seaweedfs-filer -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
         if [ -z "$SW_POD" ]; then
-          echo "SKIP: SeaweedFS not deployed yet (expected before W3)."
+          echo "SKIP: SeaweedFS not deployed yet."
           exit 0
         fi
         OUT=$(echo "fs.configure" | kubectl -n bdsp exec -i "$SW_POD" -- weed shell -master=seaweedfs-master-0.bdsp.svc.cluster.local:9333)
@@ -91,10 +86,10 @@
       ansible.builtin.shell: |
         LK_POD=$(kubectl -n bdsp get pod -l app=lakekeeper -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
         if [ -z "$LK_POD" ]; then
-          echo "SKIP: Lakekeeper not deployed yet (expected before W3)."
+          echo "SKIP: Lakekeeper not deployed yet."
           exit 0
         fi
-        curl -fsS "http://{{ ts_ip }}:8181/health" && echo " -> Lakekeeper HEALTHY"
+        curl -fsS "http://127.0.0.1:8181/health" && echo " -> Lakekeeper HEALTHY"
       args:
         executable: /bin/bash
       register: lk_check

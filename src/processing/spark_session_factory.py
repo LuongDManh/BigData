@@ -19,6 +19,8 @@ def build_lakehouse_spark(app_name: str, local_mode: bool = False) -> SparkSessi
     s3_endpoint = os.getenv("S3_ENDPOINT", "http://seaweedfs-s3.bdsp.svc.cluster.local:8333")
     s3_access = os.getenv("S3_ACCESS_KEY", "")
     s3_secret = os.getenv("S3_SECRET_KEY", "")
+    s3_region = os.getenv("AWS_REGION", "us-east-1")
+    os.environ.setdefault("AWS_REGION", s3_region)
     lakekeeper_uri = os.getenv("LAKEKEEPER_URI", "http://lakekeeper.bdsp.svc.cluster.local:8181/catalog")
     warehouse = os.getenv("LAKEKEEPER_WAREHOUSE", "lakehouse")
 
@@ -30,6 +32,7 @@ def build_lakehouse_spark(app_name: str, local_mode: bool = False) -> SparkSessi
         .config("spark.sql.catalog.lakehouse.uri", lakekeeper_uri)
         .config("spark.sql.catalog.lakehouse.warehouse", warehouse)
         .config("spark.sql.catalog.lakehouse.io-impl", "org.apache.iceberg.aws.s3.S3FileIO")
+        .config("spark.sql.catalog.lakehouse.client.region", s3_region)
         .config("spark.sql.catalog.lakehouse.s3.endpoint", s3_endpoint)
         .config("spark.sql.catalog.lakehouse.s3.access-key-id", s3_access)
         .config("spark.sql.catalog.lakehouse.s3.secret-access-key", s3_secret)

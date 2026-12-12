@@ -35,18 +35,19 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger("stream_speed_layer")
 
 RUN_EPOCH_SEC = int(time.time())
-BROADCAST_ROW_LIMIT = 4_000_000
+BROADCAST_ROW_LIMIT = 1_000_000
 
 
 def clickhouse_jdbc_props() -> tuple[str, dict[str, str]]:
     host = os.getenv("CLICKHOUSE_HOST", "clickhouse.bdsp.svc.cluster.local")
     port = os.getenv("CLICKHOUSE_HTTP_PORT", "8123")
-    url = f"jdbc:clickhouse://{host}:{port}/serving"
+    url = f"jdbc:clickhouse://{host}:{port}/serving?use_time_zone=UTC&use_server_time_zone=true"
     props = {
         "user": os.getenv("CLICKHOUSE_USER", "bdsp_admin"),
         "password": os.getenv("CLICKHOUSE_PASSWORD", ""),
         "driver": "com.clickhouse.jdbc.ClickHouseDriver",
         "batchsize": "50000",
+        "typeMappings": "UInt64=java.lang.Long,UInt32=java.lang.Integer",
     }
     return url, props
 
@@ -85,8 +86,8 @@ def main() -> int:
         logger.info("Baseline rows=%d <= %d -> using broadcast() join.", baseline_rows, BROADCAST_ROW_LIMIT)
         baselines_ready = F.broadcast(baselines_df.cache())
     else:
-        logger.info("Baseline rows=%d > %d -> using 8-partition cached Hash Join.", baseline_rows, BROADCAST_ROW_LIMIT)
-        baselines_ready = baselines_df.repartition(8, "lang", "page_title").cache()
+        logger.info("Baseline rows=%d > %d -> using 16-partition cached Hash Join.", baseline_rows, BROADCAST_ROW_LIMIT)
+        baselines_ready = baselines_df.repartition(16, "lang", "page_title").cache()
 
     jdbc_url, jdbc_props = clickhouse_jdbc_props()
 

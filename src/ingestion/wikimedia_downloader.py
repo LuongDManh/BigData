@@ -179,7 +179,9 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Download Wikimedia hourly pageview dumps into s3://bronze.")
     p.add_argument("--start-date", required=True, help="Start date inclusive (YYYY-MM-DD)")
     p.add_argument("--end-date", required=True, help="End date inclusive (YYYY-MM-DD)")
-    p.add_argument("--workers", type=int, default=4, help="Parallel download workers (keep <= 4 for Wikimedia politeness)")
+    p.add_argument("--workers", type=int, default=2, help="Parallel workers per IP (keep <= 3 for Wikimedia limit)")
+    p.add_argument("--num-shards", type=int, default=1, help="Total parallel VM IPs for sharded 1-year download (e.g. 6)")
+    p.add_argument("--shard-index", type=int, default=0, help="0-based shard index for this VM (0 .. num_shards-1)")
     p.add_argument("--bucket", default=TARGET_BUCKET, help="Target S3 bucket (default: bronze)")
     p.add_argument("--local-only-dir", type=Path, default=None, help="Save locally instead of S3 (for W1 1-day test on vm-1)")
     p.add_argument("--audit-log", type=Path, default=Path("ingestion_audit.jsonl"), help="Output JSONL audit manifest")
@@ -188,8 +190,20 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    hours = list(iter_hours(args.start_date, args.end_date))
-    logger.info("Scheduled %d hourly files (%s -> %s)", len(hours), args.start_date, args.end_date)
+    if not (0 <= args.shard_index < args.num_shards):
+        raise ValueError(f"--shard-index ({args.shard_index}) must be in [0, {args.num_shards - 1}]")
+    all_hours = list(iter_hours(args.start_date, args.end_date))
+    hours = [h for idx, h in enumerate(all_hours) if idx % args.num_shards == args.shard_index]
+    logger.info(
+        "Scheduled %d/%d hourly files for shard %d/%d (%s -> %s, workers=%d)",
+        len(hours),
+        len(all_hours),
+        args.shard_index,
+        args.num_shards,
+        args.start_date,
+        args.end_date,
+        args.workers,
+    )
 
     months = sorted({(h.year, h.month) for h in hours})
     session = requests.Session()

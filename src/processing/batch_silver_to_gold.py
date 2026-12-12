@@ -35,6 +35,7 @@ from src.processing.common_transforms import (
     compute_growth_ratio,
     pivot_page_hourly_views,
 )
+from src.processing.constants import min_recurring_active_hours
 from src.processing.spark_session_factory import build_lakehouse_spark
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -44,12 +45,16 @@ logger = logging.getLogger("batch_silver_to_gold")
 def clickhouse_jdbc_props() -> tuple[str, dict[str, str]]:
     host = os.getenv("CLICKHOUSE_HOST", "clickhouse.bdsp.svc.cluster.local")
     port = os.getenv("CLICKHOUSE_HTTP_PORT", "8123")
-    url = f"jdbc:clickhouse://{host}:{port}/serving"
+    url = (
+        f"jdbc:clickhouse://{host}:{port}/serving"
+        "?use_time_zone=UTC&use_server_time_zone=true&max_partitions_per_insert_block=1000"
+    )
     props = {
         "user": os.getenv("CLICKHOUSE_USER", "bdsp_admin"),
         "password": os.getenv("CLICKHOUSE_PASSWORD", ""),
         "driver": "com.clickhouse.jdbc.ClickHouseDriver",
         "batchsize": "50000",
+        "typeMappings": "UInt64=java.lang.Long,UInt32=java.lang.Integer",
     }
     return url, props
 
@@ -198,10 +203,14 @@ def compute_dense_acf_recurring(spark: SparkSession, hourly_att: DataFrame) -> D
     if min_h is None or max_h is None:
         return spark.createDataFrame([], "lang STRING, page_title STRING, acf_24h DOUBLE, acf_168h DOUBLE")
 
+    total_hours = max(1, int((max_h - min_h).total_seconds() // 3600) + 1)
+    min_active = min_recurring_active_hours(total_hours)
+    logger.info("Dense ACF span=%d hours [%s .. %s] -> active_hours floor=%d", total_hours, min_h, max_h, min_active)
+
     recurring_cands = (
         hourly_att.groupBy("lang", "page_title")
         .agg(F.count("*").alias("active_hours"))
-        .filter(F.col("active_hours") >= 48)
+        .filter(F.col("active_hours") >= min_active)
         .select("lang", "page_title")
         .withColumn("page_id", F.monotonically_increasing_id())
     )

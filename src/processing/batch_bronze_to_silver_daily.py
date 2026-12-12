@@ -53,30 +53,44 @@ def ensure_silver_table(spark: SparkSession, table_name: str, layout: str = "dai
     )
 
 
-def process_single_day(spark: SparkSession, day: dt.date, table_name: str, local_sort: bool = True) -> int:
-    day_prefix = (
+def process_day_window(
+    spark: SparkSession,
+    days: list[dt.date],
+    table_name: str,
+    local_sort: bool = True,
+) -> int:
+    day_prefixes = [
         f"s3a://{BRONZE_BUCKET}/pageviews/"
         f"year={day:%Y}/month={day:%m}/day={day:%d}/pageviews-{day:%Y%m%d}-*0000.gz"
-    )
-    logger.info("Reading Bronze day %s from %s", day.isoformat(), day_prefix)
+        for day in days
+    ]
+    logger.info("Reading %d Bronze day(s) [%s .. %s]", len(days), days[0].isoformat(), days[-1].isoformat())
 
-    raw_df = spark.read.text(day_prefix)
+    raw_df = spark.read.text(day_prefixes)
     ts_str = F.regexp_extract(F.input_file_name(), r"pageviews-(\d{8}-\d{2})0000\.gz", 1)
     event_hour_col = F.to_timestamp(ts_str, "yyyyMMdd-HH")
 
     silver_df = parse_raw_wikimedia_text_lines(raw_df, event_hour_col)
     if local_sort:
-        silver_df = silver_df.repartition(16, "event_date", "lang").sortWithinPartitions("lang", "page_title")
+        num_parts = min(64, max(16, len(days) * 4))
+        silver_df = silver_df.repartition(num_parts, "event_date", "lang").sortWithinPartitions("lang", "page_title")
 
     silver_df.writeTo(table_name).overwritePartitions()
-    logger.info("Committed day %s into %s via atomic overwritePartitions.", day.isoformat(), table_name)
+    logger.info(
+        "Committed %d day(s) [%s .. %s] into %s via atomic overwritePartitions.",
+        len(days),
+        days[0].isoformat(),
+        days[-1].isoformat(),
+        table_name,
+    )
     return 0
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Daily incremental Bronze -> Silver Iceberg ETL.")
+    p = argparse.ArgumentParser(description="Daily / Multi-day incremental Bronze -> Silver Iceberg ETL.")
     p.add_argument("--start-date", required=True, help="Start date inclusive (YYYY-MM-DD)")
     p.add_argument("--end-date", required=True, help="End date inclusive (YYYY-MM-DD)")
+    p.add_argument("--batch-days", type=int, default=1, help="Days per Spark commit (1 for daily DAG, 7 for 1-year backfill)")
     p.add_argument("--table", default="lakehouse.silver.pageviews_hourly")
     p.add_argument("--layout", choices=["daily_lang", "monthly"], default="daily_lang")
     p.add_argument("--no-local-sort", action="store_true", help="Disable local sort (used for Exp 2 Layout A)")
@@ -85,14 +99,19 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    spark = build_lakehouse_spark(f"Bronze-To-Silver-Daily-{args.start_date}")
+    batch_days = max(1, args.batch_days)
+    spark = build_lakehouse_spark(f"Bronze-To-Silver-{args.start_date}-{args.end_date}")
     ensure_silver_table(spark, args.table, layout=args.layout)
 
     cur = dt.datetime.strptime(args.start_date, "%Y-%m-%d").date()
     end = dt.datetime.strptime(args.end_date, "%Y-%m-%d").date()
     while cur <= end:
-        process_single_day(spark, cur, args.table, local_sort=not args.no_local_sort)
-        cur += dt.timedelta(days=1)
+        window = []
+        for _ in range(batch_days):
+            if cur <= end:
+                window.append(cur)
+                cur += dt.timedelta(days=1)
+        process_day_window(spark, window, args.table, local_sort=not args.no_local_sort)
 
     spark.stop()
     return 0

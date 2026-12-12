@@ -62,6 +62,6 @@ GROUP BY lang;
 --     '${S3_ACCESS_KEY}',
 --     '${S3_SECRET_KEY}'
 -- )
--- WHERE event_date >= '2024-09-01' AND event_date <= '2024-09-07'
+-- WHERE event_hour >= '2024-09-01 00:00:00' AND event_hour <= '2024-09-07 23:00:00'
 -- GROUP BY lang, d
 -- ORDER BY lang, d;

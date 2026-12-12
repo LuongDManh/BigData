@@ -5,7 +5,7 @@
 # runs never inflate counts in the state store or corrupt Exp 5B reconciliation!
 set -euo pipefail
 
-BOOTSTRAP="${KAFKA_BOOTSTRAP_SERVERS:-100.64.0.1:9092}"
+BOOTSTRAP="${KAFKA_BOOTSTRAP_SERVERS:-10.128.0.11:9092}"
 BUFFER_DIR="${BUFFER_DIR:-/data/replay}"
 CH_USER="${CLICKHOUSE_USER:-bdsp_admin}"
 CH_PASS="${CLICKHOUSE_PASSWORD:-}"
