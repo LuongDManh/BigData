@@ -69,11 +69,11 @@ spec:
               name: webui
           resources:
             requests:
-              cpu: "150m"
-              memory: "512Mi"
+              cpu: "100m"
+              memory: "256Mi"
             limits:
-              cpu: "800m"
-              memory: "768Mi"
+              cpu: "500m"
+              memory: "512Mi"
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -114,8 +114,8 @@ spec:
               exec /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker \
                 "spark://${MASTER_IP}:7077" \
                 --host "${HOST_IP}" \
-                --cores 4 \
-                --memory 22000m \
+                --cores 2 \
+                --memory 10500m \
                 --webui-port 8081 \
                 --work-dir /data/spark-local
           env:
@@ -134,11 +134,11 @@ spec:
               name: webui
           resources:
             requests:
-              cpu: "2500m"
-              memory: "18Gi"
+              cpu: "1200m"
+              memory: "9Gi"
             limits:
-              cpu: "3800m"
-              memory: "24Gi"
+              cpu: "1900m"
+              memory: "12Gi"
           volumeMounts:
             - name: spark-local
               mountPath: /data/spark-local
@@ -183,12 +183,12 @@ spec:
               MASTER_IP=$(getent hosts spark-master.bdsp.svc.cluster.local | awk '{print $1}' | head -n1)
               exec /opt/spark/bin/spark-submit \
                 --master "spark://${MASTER_IP}:7077" \
-                --driver-memory 3g \
-                --executor-memory 10g \
-                --executor-cores 4 \
+                --driver-memory 2g \
+                --executor-memory 6g \
+                --executor-cores 2 \
                 --conf spark.driver.host="${HOST_IP}" \
                 --conf spark.driver.bindAddress="${HOST_IP}" \
-                --conf spark.sql.shuffle.partitions=16 \
+                --conf spark.sql.shuffle.partitions=8 \
                 /opt/bdsp/src/processing/stream_speed_layer.py
           env:
             - name: PYTHONPATH
@@ -227,11 +227,11 @@ spec:
                   key: CLICKHOUSE_PASSWORD
           resources:
             requests:
-              cpu: "500m"
-              memory: "2048Mi"
+              cpu: "200m"
+              memory: "1536Mi"
             limits:
-              cpu: "2000m"
-              memory: "4096Mi"
+              cpu: "1500m"
+              memory: "2560Mi"
           volumeMounts:
             - name: bdsp-code
               mountPath: /opt/bdsp
@@ -302,11 +302,11 @@ spec:
                   key: CLICKHOUSE_PASSWORD
           resources:
             requests:
-              cpu: "100m"
+              cpu: "50m"
               memory: "128Mi"
             limits:
-              cpu: "2000m"
-              memory: "4096Mi"
+              cpu: "1500m"
+              memory: "2560Mi"
           volumeMounts:
             - name: bdsp-code
               mountPath: /opt/bdsp

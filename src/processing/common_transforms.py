@@ -43,16 +43,16 @@ def clean_parsed_pageviews(df: DataFrame) -> DataFrame:
             "access_type",
             F.when(F.col("domain_code").endswith(".m"), F.lit("mobile")).otherwise(F.lit("desktop")),
         )
-        # Spark 3.5.3-safe native JVM URL decode (try_url_decode requires Spark 4.0+):
-        # 1) Preserve literal '+' (e.g., C++) before url_decode;
-        # 2) Guard malformed '%' sequences so url_decode never throws IllegalArgumentException.
-        .withColumn("_safe_raw", F.regexp_replace(F.col("raw_title"), r"\+", "%2B"))
+        # Fast-path Spark 3.5.3-safe native JVM URL decode (skips regex/decode for ~90% titles with no '%'):
+        # 1) Only run url_decode when raw_title contains '%' and has no malformed '%' sequence;
+        # 2) Preserve literal '+' (e.g., C++) before url_decode.
         .withColumn(
             "decoded_title",
-            F.when(F.col("_safe_raw").rlike(r"%(?![0-9A-Fa-f]{2})"), F.col("raw_title"))
-            .otherwise(F.expr("url_decode(_safe_raw)")),
+            F.when(
+                ~F.col("raw_title").contains("%") | F.col("raw_title").rlike(r"%(?![0-9A-Fa-f]{2})"),
+                F.col("raw_title"),
+            ).otherwise(F.expr("url_decode(regexp_replace(raw_title, '\\\\+', '%2B'))")),
         )
-        .drop("_safe_raw")
         .withColumn("page_title", F.regexp_replace(F.trim(F.col("decoded_title")), r"\s+", "_"))
         .filter((F.col("page_title") != "") & (F.col("page_title") != "-"))
         .withColumn("event_date", F.to_date(F.col("event_hour")))
@@ -75,8 +75,15 @@ def normalize_parsed_pageviews(df: DataFrame) -> DataFrame:
 
 def parse_raw_wikimedia_text_lines(raw_text_df: DataFrame, event_hour_col: Column) -> DataFrame:
     """Parses space-delimited Wikimedia pageview lines (`domain title views 0`) using native split."""
+    # Pre-filter target domain prefixes before split() to skip ~65% of non-en/vi Wikimedia lines
+    filtered_raw = raw_text_df.filter(
+        F.col("value").startswith("en ")
+        | F.col("value").startswith("en.m ")
+        | F.col("value").startswith("vi ")
+        | F.col("value").startswith("vi.m ")
+    )
     parts = F.split(F.col("value"), " ")
-    parsed = raw_text_df.select(
+    parsed = filtered_raw.select(
         event_hour_col.alias("event_hour"),
         parts.getItem(0).alias("domain_code"),
         parts.getItem(1).alias("raw_title"),

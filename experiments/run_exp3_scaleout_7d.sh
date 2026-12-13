@@ -27,11 +27,11 @@ for WORKERS in 1 2 4; do
       --master spark://spark-master.bdsp.svc.cluster.local:7077 \
       --conf spark.driver.host=spark-master.bdsp.svc.cluster.local \
       --conf spark.driver.bindAddress=0.0.0.0 \
-      --driver-memory 3g \
-      --executor-memory 20g \
-      --executor-cores 4 \
-      --total-executor-cores $((WORKERS * 4)) \
-      --conf spark.sql.shuffle.partitions=32 \
+      --driver-memory 2g \
+      --executor-memory 10g \
+      --executor-cores 2 \
+      --total-executor-cores $((WORKERS * 2)) \
+      --conf spark.sql.shuffle.partitions=16 \
       /opt/bdsp/src/processing/batch_bronze_to_silver_daily.py \
       --start-date 2024-09-01 \
       --end-date 2024-09-07 \

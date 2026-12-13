@@ -25,8 +25,8 @@ SPARK_EXEC = (
     "--master spark://spark-master.bdsp.svc.cluster.local:7077 "
     "--conf spark.driver.host=spark-master.bdsp.svc.cluster.local "
     "--conf spark.driver.bindAddress=0.0.0.0 "
-    "--driver-memory 3g --executor-memory 20g --executor-cores 4 "
-    "--conf spark.sql.shuffle.partitions=32"
+    "--driver-memory 2g --executor-memory 10g --executor-cores 2 "
+    "--conf spark.sql.shuffle.partitions=16"
 )
 
 with DAG(

@@ -1,7 +1,7 @@
 # SeaweedFS Tiered Multi-AZ S3 Cluster (aligned with implementation_plan.md v7 — 1.92 TB 1-Year Scale)
 # - 3 Raft Masters pinned across all 3 GCP Availability Zones (zone-a: vm-1, zone-b: vm-2, zone-c: vm-5)
 # - volumeSizeLimitMB=4096 (4 GB/volume) + tuned volume_growth for 350 GB/node SSDs
-# - 6 Volume Servers (DaemonSet, hostNetwork: true, -max=80 -> 320 GB/node, --dataCenter=gcp-us-central1, --rack=zone-a|zone-b|zone-c)
+# - 6 Volume Servers (DaemonSet, hostNetwork: true, -max=72 -> 288 GB/node, --dataCenter=gcp-us-central1, --rack=zone-a|zone-b|zone-c)
 # - Filer backed by PostgreSQL 16 + S3 Gateway (:8333)
 # - Init Job running `weed shell` -> `fs.configure -apply` isolating:
 #     * s3://bronze    (collection=bronze,    replication=000 -> sealed EC 10+4 + ec.balance)
@@ -122,7 +122,7 @@ spec:
       nodeSelector: { seaweed-master: "true", rack: "zone-a" }
       containers:
         - name: master
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           args:
             - "master"
             - "-ip=seaweedfs-master-0.bdsp.svc.cluster.local"
@@ -155,7 +155,7 @@ spec:
       nodeSelector: { seaweed-master: "true", rack: "zone-b" }
       containers:
         - name: master
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           args:
             - "master"
             - "-ip=seaweedfs-master-1.bdsp.svc.cluster.local"
@@ -188,7 +188,7 @@ spec:
       nodeSelector: { seaweed-master: "true", rack: "zone-c" }
       containers:
         - name: master
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           args:
             - "master"
             - "-ip=seaweedfs-master-2.bdsp.svc.cluster.local"
@@ -224,7 +224,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: volume
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-ec"]
           args:
@@ -240,7 +240,7 @@ spec:
                 -ip="${HOST_IP}" \
                 -port=8082 \
                 -dir=/data/sw/volumes \
-                -max=80 \
+                -max=72 \
                 -dataCenter=gcp-us-central1 \
                 -rack="${RACK}" \
                 -mserver="seaweedfs-master-0.bdsp.svc.cluster.local:9333,seaweedfs-master-1.bdsp.svc.cluster.local:9333,seaweedfs-master-2.bdsp.svc.cluster.local:9333"
@@ -260,11 +260,11 @@ spec:
               name: grpc
           resources:
             requests:
-              cpu: "200m"
-              memory: "384Mi"
+              cpu: "150m"
+              memory: "256Mi"
             limits:
-              cpu: "1500m"
-              memory: "1536Mi"
+              cpu: "1000m"
+              memory: "1024Mi"
           volumeMounts:
             - name: sw-volumes
               mountPath: /data/sw
@@ -349,7 +349,7 @@ spec:
               mountPath: /rendered
       containers:
         - name: filer-s3
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           imagePullPolicy: IfNotPresent
           args:
             - "filer"
@@ -372,11 +372,11 @@ spec:
               name: filer-http
           resources:
             requests:
-              cpu: "250m"
-              memory: "384Mi"
+              cpu: "150m"
+              memory: "256Mi"
             limits:
-              cpu: "1500m"
-              memory: "1024Mi"
+              cpu: "1000m"
+              memory: "768Mi"
           volumeMounts:
             - name: rendered-config
               mountPath: /etc/seaweedfs
@@ -399,7 +399,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: init-fs-configure
-          image: chrislusf/seaweedfs:3.79
+          image: chrislusf/seaweedfs:3.85
           command: ["/bin/sh", "-ec"]
           args:
             - |
@@ -410,8 +410,8 @@ spec:
               weed shell -master="${MASTER}" -filer="${FILER}" <<'EOF'
               s3.bucket.create -name=bronze
               s3.bucket.create -name=lakehouse
-              fs.configure -locationPrefix=/buckets/bronze -collection=bronze -replication=000 -apply
-              fs.configure -locationPrefix=/buckets/lakehouse -collection=lakehouse -replication=010 -apply
+              fs.configure -locationPrefix=/buckets/bronze -replication=000 -apply
+              fs.configure -locationPrefix=/buckets/lakehouse -replication=010 -apply
               fs.configure
               EOF
               echo "OK: Isolated collections bronze (rep=000 -> EC 10+4) and lakehouse (rep=010) configured."

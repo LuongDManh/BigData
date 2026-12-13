@@ -11,7 +11,7 @@ metadata:
 data:
   memory_and_metrics.xml: |
     <clickhouse>
-      <max_server_memory_usage>16000000000</max_server_memory_usage>
+      <max_server_memory_usage>8000000000</max_server_memory_usage>
       <max_concurrent_queries>32</max_concurrent_queries>
       <prometheus>
         <endpoint>/metrics</endpoint>
@@ -93,11 +93,11 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: "500m"
-              memory: "4096Mi"
+              cpu: "400m"
+              memory: "2048Mi"
             limits:
-              cpu: "3000m"
-              memory: "18432Mi"
+              cpu: "1800m"
+              memory: "9216Mi"
           volumeMounts:
             - name: ch-data
               mountPath: /var/lib/clickhouse
