@@ -1,0 +1,84 @@
+{
+  "uid": "bdsp-cluster-telemetry",
+  "title": "6-Node GCP Multi-AZ Cluster Telemetry (Live Prometheus)",
+  "tags": ["bdsp", "prometheus", "gcp", "telemetry"],
+  "timezone": "browser",
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Wikipedia Attention Observatory (en & vi — 2024)",
+      "type": "link",
+      "url": "/d/bdsp-wiki-observatory?from=2024-09-01T00:00:00Z&to=2024-09-08T00:00:00Z",
+      "icon": "external link",
+      "targetBlank": false
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Cluster CPU Utilization % (6 Nodes: vm-1..vm-6)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "max": 100 }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+          "range": true,
+          "instant": false,
+          "expr": "100 - (avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])) * 100)",
+          "legendFormat": "{{node}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Cluster Memory Used % (16 GB/node, 96 GB total)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "max": 100 }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+          "range": true,
+          "instant": false,
+          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+          "legendFormat": "{{node}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "GCP VPC Network Throughput TX (MB/s — 6 Nodes)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 9 },
+      "fieldConfig": {
+        "defaults": { "unit": "MBs", "min": 0 }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
+          "range": true,
+          "instant": false,
+          "expr": "sum by (node) (rate(node_network_transmit_bytes_total{device!~\"lo|cni.*|flannel.*|veth.*|docker.*|cali.*\"}[2m])) / 1048576",
+          "legendFormat": "{{node}} TX MB/s"
+        }
+      ]
+    }
+  ]
+}

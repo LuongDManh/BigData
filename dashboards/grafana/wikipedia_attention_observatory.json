@@ -3,20 +3,48 @@
   "title": "Wikipedia Attention Observatory (en & vi — Unified Lambda)",
   "tags": ["bdsp", "wikipedia", "clickhouse", "lambda", "streaming"],
   "timezone": "utc",
-  "refresh": "2s",
+  "refresh": "",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 3,
   "time": {
     "from": "2024-09-01T00:00:00Z",
     "to": "2024-09-08T00:00:00Z"
   },
+  "links": [
+    {
+      "title": "Live 6-Node Cluster Telemetry (Prometheus)",
+      "type": "link",
+      "url": "/d/bdsp-cluster-telemetry?from=now-30m&to=now",
+      "icon": "external link",
+      "targetBlank": true
+    }
+  ],
   "templating": {
     "list": [
       {
-        "name": "lang",
+        "name": "event_window",
+        "label": "Khoảng sự kiện (2024)",
         "type": "custom",
-        "query": "en,vi",
-        "current": { "text": "vi", "value": "vi" },
+        "query": "Tuần Bão Yagi (01/09 – 08/09) : '2024-09-01 00:00:00' AND '2024-09-08 00:00:00', Toàn kỳ 51 ngày (18/07 – 08/09) : '2024-07-18 00:00:00' AND '2024-09-08 00:00:00', CrowdStrike & Quốc tang (18/07 – 28/07) : '2024-07-18 00:00:00' AND '2024-07-28 00:00:00', Thế vận hội Paris (25/07 – 12/08) : '2024-07-25 00:00:00' AND '2024-08-12 00:00:00', Đỉnh Bão Yagi — Speed Layer (07/09) : '2024-09-07 00:00:00' AND '2024-09-08 00:00:00'",
+        "current": {
+          "selected": true,
+          "text": "Tuần Bão Yagi (01/09 – 08/09)",
+          "value": "'2024-09-01 00:00:00' AND '2024-09-08 00:00:00'"
+        },
+        "options": [
+          { "selected": true, "text": "Tuần Bão Yagi (01/09 – 08/09)", "value": "'2024-09-01 00:00:00' AND '2024-09-08 00:00:00'" },
+          { "selected": false, "text": "Toàn kỳ 51 ngày (18/07 – 08/09)", "value": "'2024-07-18 00:00:00' AND '2024-09-08 00:00:00'" },
+          { "selected": false, "text": "CrowdStrike & Quốc tang (18/07 – 28/07)", "value": "'2024-07-18 00:00:00' AND '2024-07-28 00:00:00'" },
+          { "selected": false, "text": "Thế vận hội Paris (25/07 – 12/08)", "value": "'2024-07-25 00:00:00' AND '2024-08-12 00:00:00'" },
+          { "selected": false, "text": "Đỉnh Bão Yagi — Speed Layer (07/09)", "value": "'2024-09-07 00:00:00' AND '2024-09-08 00:00:00'" }
+        ]
+      },
+      {
+        "name": "lang",
+        "label": "Ngôn ngữ",
+        "type": "custom",
+        "query": "vi,en",
+        "current": { "text": "vi", "value": "vi", "selected": true },
         "options": [
           { "text": "vi", "value": "vi", "selected": true },
           { "text": "en", "value": "en", "selected": false }
@@ -24,9 +52,28 @@
       },
       {
         "name": "focus_page",
-        "type": "textbox",
-        "current": { "text": "Bão_Yagi_(2024)", "value": "Bão_Yagi_(2024)" },
-        "query": "Bão_Yagi_(2024)"
+        "label": "Sự kiện tiêu biểu",
+        "type": "custom",
+        "query": "Bão_Yagi_(2024),Nguyễn_Phú_Trọng,Quốc_tang_tại_Việt_Nam,Sông_Hồng,Thang_sức_gió_Beaufort,Thế_vận_hội_Mùa_hè_2024,Lịch_sử_Việt_Nam,Hà_Nội,CrowdStrike,2024_Summer_Olympics,Deadpool_&_Wolverine,Typhoon_Yagi,J._D._Vance,Johnny_Gaudreau,Emily_Armstrong_(musician),Taylor_Swift",
+        "current": { "text": "Bão_Yagi_(2024)", "value": "Bão_Yagi_(2024)", "selected": true },
+        "options": [
+          { "text": "Bão_Yagi_(2024)", "value": "Bão_Yagi_(2024)", "selected": true },
+          { "text": "Nguyễn_Phú_Trọng", "value": "Nguyễn_Phú_Trọng", "selected": false },
+          { "text": "Quốc_tang_tại_Việt_Nam", "value": "Quốc_tang_tại_Việt_Nam", "selected": false },
+          { "text": "Sông_Hồng", "value": "Sông_Hồng", "selected": false },
+          { "text": "Thang_sức_gió_Beaufort", "value": "Thang_sức_gió_Beaufort", "selected": false },
+          { "text": "Thế_vận_hội_Mùa_hè_2024", "value": "Thế_vận_hội_Mùa_hè_2024", "selected": false },
+          { "text": "Lịch_sử_Việt_Nam", "value": "Lịch_sử_Việt_Nam", "selected": false },
+          { "text": "Hà_Nội", "value": "Hà_Nội", "selected": false },
+          { "text": "CrowdStrike", "value": "CrowdStrike", "selected": false },
+          { "text": "2024_Summer_Olympics", "value": "2024_Summer_Olympics", "selected": false },
+          { "text": "Deadpool_&_Wolverine", "value": "Deadpool_&_Wolverine", "selected": false },
+          { "text": "Typhoon_Yagi", "value": "Typhoon_Yagi", "selected": false },
+          { "text": "J._D._Vance", "value": "J._D._Vance", "selected": false },
+          { "text": "Johnny_Gaudreau", "value": "Johnny_Gaudreau", "selected": false },
+          { "text": "Emily_Armstrong_(musician)", "value": "Emily_Armstrong_(musician)", "selected": false },
+          { "text": "Taylor_Swift", "value": "Taylor_Swift", "selected": false }
+        ]
       }
     ]
   },
@@ -34,18 +81,23 @@
     {
       "id": 1,
       "type": "row",
-      "title": "1. Global & Multilingual Overview (en vs vi)",
+      "title": "1. Global & Multilingual Overview (en vs vi — Unified Lambda)",
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
     },
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Unified Project Traffic (100% Views: Batch < T + Stream >= T)",
+      "title": "Unified Project Traffic (100% Views: Batch < 07/09 stitched with Speed >= 07/09)",
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-bdsp" },
       "gridPos": { "h": 8, "w": 14, "x": 0, "y": 1 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": []
+      },
       "targets": [
         {
-          "rawSql": "SELECT event_hour AS time, concat(lang, '-', source) AS metric, sum(total_views) AS views FROM serving.v_unified_project_traffic_hourly WHERE event_hour BETWEEN $__fromTime AND $__toTime GROUP BY time, metric ORDER BY time",
+          "refId": "A",
+          "rawSql": "SELECT event_hour AS time, concat(lang, '-', source) AS metric, sum(total_views) AS views FROM serving.v_unified_project_traffic_hourly WHERE event_hour BETWEEN ${event_window:raw} GROUP BY time, metric ORDER BY time",
           "format": 0
         }
       ]
@@ -58,7 +110,8 @@
       "gridPos": { "h": 8, "w": 10, "x": 14, "y": 1 },
       "targets": [
         {
-          "rawSql": "SELECT hour_utc, round(avgIf(hour_total, lang='en')) AS en_avg, round(avgIf(hour_total, lang='vi')) AS vi_avg FROM (SELECT event_hour, toHour(event_hour) AS hour_utc, lang, sum(total_views) AS hour_total FROM serving.v_unified_project_traffic_hourly GROUP BY event_hour, hour_utc, lang) GROUP BY hour_utc ORDER BY hour_utc",
+          "refId": "A",
+          "rawSql": "SELECT toString(hour_utc) AS hour_utc, round(avgIf(hour_total, lang='en')) AS en_avg, round(avgIf(hour_total, lang='vi')) AS vi_avg FROM (SELECT event_hour, toHour(event_hour) AS hour_utc, lang, sum(total_views) AS hour_total FROM serving.v_unified_project_traffic_hourly GROUP BY event_hour, hour_utc, lang) GROUP BY hour_utc ORDER BY toUInt8(hour_utc)",
           "format": 1
         }
       ]
@@ -66,18 +119,39 @@
     {
       "id": 4,
       "type": "row",
-      "title": "2. Attention Bursts & Historical Classification (Short-lived / Sustained / Recurring)",
+      "title": "2. Attention Bursts, Classification & Long-tail Skew (ClickHouse Serving)",
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 }
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Live Historical Burst Explorer ($focus_page — Batch < T stitched with Stream >= T)",
+      "title": "Event Burst Explorer: $focus_page ($lang) — Views (left) & Z-score (right)",
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-bdsp" },
       "gridPos": { "h": 8, "w": 14, "x": 0, "y": 10 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "burst_score" },
+            "properties": [
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } },
+              { "id": "displayName", "value": "Z-score (diurnal)" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "total_views" },
+            "properties": [
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } },
+              { "id": "displayName", "value": "Hourly Views" }
+            ]
+          }
+        ]
+      },
       "targets": [
         {
-          "rawSql": "SELECT event_hour AS time, total_views, burst_score FROM serving.v_unified_pageviews_filtered WHERE lang = '$lang' AND page_title = '$focus_page' AND event_hour BETWEEN $__fromTime AND $__toTime ORDER BY time",
+          "refId": "A",
+          "rawSql": "SELECT event_hour AS time, total_views, round(burst_score, 2) AS burst_score FROM serving.v_unified_pageviews_filtered WHERE lang = '$lang' AND page_title = '$focus_page' AND event_hour BETWEEN ${event_window:raw} ORDER BY time",
           "format": 0
         }
       ]
@@ -90,7 +164,8 @@
       "gridPos": { "h": 8, "w": 10, "x": 14, "y": 10 },
       "targets": [
         {
-          "rawSql": "SELECT event_hour, page_title, total_views, round(burst_score, 2) AS z_score, source FROM serving.v_unified_pageviews_filtered WHERE lang = '$lang' AND burst_score >= 3.5 AND event_hour BETWEEN $__fromTime AND $__toTime ORDER BY burst_score DESC LIMIT 25",
+          "refId": "A",
+          "rawSql": "SELECT event_hour, page_title, total_views, round(burst_score, 2) AS z_score, source FROM serving.v_unified_pageviews_filtered WHERE lang = '$lang' AND burst_score >= 3.5 AND event_hour BETWEEN ${event_window:raw} ORDER BY burst_score DESC LIMIT 25",
           "format": 1
         }
       ]
@@ -98,71 +173,39 @@
     {
       "id": 7,
       "type": "table",
-      "title": "Classified Attention Profiles (Short-lived vs Sustained vs Recurring)",
+      "title": "Classified Attention Profiles (217.7K Pages: Short-lived / Sustained / Recurring)",
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-bdsp" },
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 18 },
+      "gridPos": { "h": 7, "w": 13, "x": 0, "y": 18 },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "lang" }, "properties": [{ "id": "custom.width", "value": 60 }] },
+          { "matcher": { "id": "byName", "options": "attention_class" }, "properties": [{ "id": "custom.width", "value": 140 }] },
+          { "matcher": { "id": "byName", "options": "pages" }, "properties": [{ "id": "custom.width", "value": 85 }] },
+          { "matcher": { "id": "byName", "options": "avg_peak_z" }, "properties": [{ "id": "custom.width", "value": 100 }] },
+          { "matcher": { "id": "byName", "options": "avg_hrs_z2" }, "properties": [{ "id": "custom.width", "value": 95 }] },
+          { "matcher": { "id": "byName", "options": "avg_acf168" }, "properties": [{ "id": "custom.width", "value": 95 }] }
+        ]
+      },
       "targets": [
         {
-          "rawSql": "SELECT lang, attention_class, count() AS pages, round(avg(peak_z_diurnal), 2) AS avg_peak_z, round(avg(hours_above_z2), 1) AS avg_hours_z2, round(avg(acf_168h), 3) AS avg_acf_168h FROM serving.page_attention_profiles WHERE attention_class != 'baseline' GROUP BY lang, attention_class ORDER BY lang, pages DESC",
+          "refId": "A",
+          "rawSql": "SELECT lang, attention_class, count() AS pages, round(avg(peak_z_diurnal), 1) AS avg_peak_z, round(avg(hours_above_z2), 1) AS avg_hrs_z2, round(avg(acf_168h), 3) AS avg_acf168 FROM serving.page_attention_profiles WHERE attention_class != 'baseline' GROUP BY lang, attention_class ORDER BY lang, pages DESC",
           "format": 1
         }
       ]
     },
     {
       "id": 8,
-      "type": "timeseries",
-      "title": "Idempotent Speed Layer Stats (MV: Peak Views & Distinct Hot Pages)",
+      "type": "table",
+      "title": "Long-tail Cumulative Share (Top-50K Skew: vi 84.5% vs en 43.7%)",
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-bdsp" },
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 18 },
+      "gridPos": { "h": 7, "w": 11, "x": 13, "y": 18 },
       "targets": [
         {
-          "rawSql": "SELECT event_hour AS time, maxMerge(max_page_views) AS peak_page_views, uniqCombinedMerge(distinct_hot_pages) AS hot_pages FROM serving.speed_hourly_idempotent_stats WHERE lang = '$lang' GROUP BY time ORDER BY time",
-          "format": 0
-        }
-      ]
-    },
-    {
-      "id": 9,
-      "type": "row",
-      "title": "3. 6-Node GCP Multi-AZ Cluster Telemetry (Prometheus)",
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 25 }
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Cluster CPU Utilization % (6 Nodes: vm-1..vm-6)",
-      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
-      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 26 },
-      "targets": [
-        {
-          "expr": "100 - (avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])) * 100)",
-          "legendFormat": "{{node}}"
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Cluster Memory Used % (32 GB/node)",
-      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
-      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 26 },
-      "targets": [
-        {
-          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
-          "legendFormat": "{{node}}"
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "type": "timeseries",
-      "title": "GCP VPC Network Throughput (MB/s)",
-      "datasource": { "type": "prometheus", "uid": "prometheus-bdsp" },
-      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 26 },
-      "targets": [
-        {
-          "expr": "sum by (node) (rate(node_network_transmit_bytes_total{device!~\"lo|cni.*|flannel.*|veth.*|docker.*|cali.*\"}[30s])) / 1048576",
-          "legendFormat": "{{node}} TX MB/s"
+          "refId": "A",
+          "rawSql": "SELECT lang, rank, page_title, total_views, round(cum_share * 100, 2) AS cum_pct FROM serving.longtail_distribution WHERE rank IN (1, 10, 100, 1000, 10000, 50000) ORDER BY lang, rank",
+          "format": 1
         }
       ]
     }
