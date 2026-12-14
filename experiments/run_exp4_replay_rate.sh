@@ -30,14 +30,14 @@ reset_speed_state() {
     <<< $'fs.rm -rf /buckets/lakehouse/checkpoints/speed_pageviews' || true
 
   kubectl -n bdsp exec statefulset/clickhouse -- clickhouse-client --user "${CH_USER}" --password "${CH_PASS}" \
-    --query "TRUNCATE TABLE serving.speed_project_traffic_hourly; TRUNCATE TABLE serving.speed_pageviews_filtered; TRUNCATE TABLE serving.speed_hourly_idempotent_stats;"
+    --multiquery --query "TRUNCATE TABLE serving.speed_project_traffic_hourly; TRUNCATE TABLE serving.speed_pageviews_filtered; TRUNCATE TABLE serving.speed_hourly_idempotent_stats;"
 
   kubectl -n bdsp scale statefulset spark-worker --replicas=4
   kubectl -n bdsp scale deployment spark-streaming-driver --replicas=1
   kubectl -n bdsp rollout status deployment/spark-streaming-driver --timeout=120s
 }
 
-for SPEEDUP in 30 90 180 360 0; do
+for SPEEDUP in 60 120 240 360 0; do
   reset_speed_state
   echo "=== Exp 4 Run: speedup=${SPEEDUP} (0=max-throughput) ===" | tee -a "${OUT_LOG}"
   python3 src/streaming/kafka_replay_producer.py \

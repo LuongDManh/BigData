@@ -1,0 +1,4 @@
+=== 4. Sealing s3://bronze to Erasure Coding 10+4 + ec.balance + Post-EC MD5 Verification ===
+2026-12-13 11:24:50,135 [INFO] Verified 50/82 objects (failures=0)
+2026-12-13 11:25:08,411 [INFO] Verified 82/82 objects (failures=0)
+2026-12-13 11:25:08,413 [INFO] Post-EC MD5 verification PASSED 100% (82/82 objects intact).

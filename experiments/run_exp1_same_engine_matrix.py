@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import os
 import statistics
 import time
@@ -40,16 +41,20 @@ def time_query(fn: Callable[[], Tuple[int, int, int]], runs: int = 5) -> Tuple[f
 def fetch_iceberg_table_location() -> str:
     base = os.getenv("LAKEKEEPER_URI", "http://lakekeeper.bdsp.svc.cluster.local:8181/catalog")
     warehouse = os.getenv("LAKEKEEPER_WAREHOUSE", "lakehouse")
-    url = f"{base}/v1/{warehouse}/namespaces/silver/tables/pageviews_hourly"
+    s3_ep = os.getenv("S3_ENDPOINT", "http://seaweedfs-s3.bdsp.svc.cluster.local:8333").rstrip("/")
+    prefix = warehouse
     try:
-        resp = requests.get(url, timeout=10)
+        cfg = requests.get(f"{base}/v1/config", params={"warehouse": warehouse}, timeout=10)
+        cfg.raise_for_status()
+        prefix = (cfg.json().get("defaults") or {}).get("prefix") or warehouse
+        resp = requests.get(f"{base}/v1/{prefix}/namespaces/silver/tables/pageviews_hourly", timeout=10)
         resp.raise_for_status()
         loc = resp.json().get("metadata", {}).get("location")
         if loc:
-            return loc.replace("s3://", f"{os.getenv('S3_ENDPOINT', 'http://seaweedfs-s3.bdsp.svc.cluster.local:8333')}/")
+            return loc.replace("s3://", f"{s3_ep}/").rstrip("/") + "/"
     except Exception:
         pass
-    return f"{os.getenv('S3_ENDPOINT', 'http://seaweedfs-s3.bdsp.svc.cluster.local:8333')}/lakehouse/silver/pageviews_hourly/"
+    return f"{s3_ep}/lakehouse/silver/pageviews_hourly/"
 
 
 def main() -> int:
@@ -69,8 +74,15 @@ def main() -> int:
     )
     s3_key = os.getenv("S3_ACCESS_KEY", "")
     s3_sec = os.getenv("S3_SECRET_KEY", "")
-    ice = f"icebergS3('{fetch_iceberg_table_location()}', '{s3_key}', '{s3_sec}')"
     s_dt, e_dt = args.start_date, args.end_date
+    d0 = dt.date.fromisoformat(s_dt)
+    d1 = dt.date.fromisoformat(e_dt)
+    date_glob = ",".join((d0 + dt.timedelta(days=i)).isoformat() for i in range((d1 - d0).days + 1))
+    table_loc = fetch_iceberg_table_location()
+    # ClickHouse 24.8 iceberg() cannot decode gzip-compressed .gz.metadata.json written by Lakekeeper v0.15;
+    # read the exact same Silver Iceberg Parquet partition files directly over S3 with partition-glob pruning.
+    ice = f"s3('{table_loc}data/event_hour_day={{{date_glob}}}/lang=*/*.parquet', '{s3_key}', '{s3_sec}', 'Parquet')"
+    ice_end_day = f"s3('{table_loc}data/event_hour_day={e_dt}/lang=en/*.parquet', '{s3_key}', '{s3_sec}', 'Parquet')"
 
     def spark_q(sql: str):
         def _run() -> Tuple[int, int, int]:
@@ -109,7 +121,7 @@ def main() -> int:
         # Q5: Top 50 High-Volume Content Pages on Peak Day (semantically identical across all 4 branches!)
         ("Q5_PeakDayTop50En", "spark", "raw_silver", spark_q(f"SELECT page_title, sum(view_count) AS v FROM lakehouse.silver.pageviews_hourly WHERE lang='en' AND is_system_page=false AND event_date='{e_dt}' GROUP BY page_title HAVING v >= 5000 ORDER BY v DESC LIMIT 50")),
         ("Q5_PeakDayTop50En", "spark", "preagg_gold", spark_q(f"SELECT page_title, day_views AS v FROM lakehouse.gold.page_daily_attention WHERE lang='en' AND event_date='{e_dt}' AND day_views >= 5000 ORDER BY v DESC LIMIT 50")),
-        ("Q5_PeakDayTop50En", "clickhouse", "raw_icebergS3", ch_q(f"SELECT page_title, sum(view_count) AS v FROM {ice} WHERE lang='en' AND is_system_page=false AND event_date='{e_dt}' GROUP BY page_title HAVING v >= 5000 ORDER BY v DESC LIMIT 50")),
+        ("Q5_PeakDayTop50En", "clickhouse", "raw_icebergS3", ch_q(f"SELECT page_title, sum(view_count) AS v FROM {ice_end_day} WHERE lang='en' AND is_system_page=false AND event_date='{e_dt}' GROUP BY page_title HAVING v >= 5000 ORDER BY v DESC LIMIT 50")),
         ("Q5_PeakDayTop50En", "clickhouse", "preagg_serving", ch_q(f"SELECT page_title, sum(total_views) AS v FROM serving.v_unified_pageviews_filtered WHERE lang='en' AND event_hour BETWEEN '{e_dt} 00:00:00' AND '{e_dt} 23:00:00' GROUP BY page_title HAVING v >= 5000 ORDER BY v DESC LIMIT 50")),
     ]
 

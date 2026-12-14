@@ -1,0 +1,34 @@
+=== [05:56:13Z] Exp 4 Run: speedup=240 (0=max-throughput) ===
+2026-12-14 06:05:57,375 [INFO] Replay finished: total_records=54202741 wall_sec=582.55 rate=93044 rec/s
+--- Kafka End Offsets & Spark Structured Streaming Progress Metrics ---
+wikimedia.pageviews.raw:0:6777854
+wikimedia.pageviews.raw:1:6793058
+wikimedia.pageviews.raw:2:6764995
+wikimedia.pageviews.raw:3:6778903
+wikimedia.pageviews.raw:4:6785762
+wikimedia.pageviews.raw:5:6781425
+wikimedia.pageviews.raw:6:6750304
+wikimedia.pageviews.raw:7:6770440
+=== [06:11:34Z] Exp 4 Run: speedup=360 (0=max-throughput) ===
+2026-12-14 06:20:18,440 [INFO] Replay finished: total_records=54202741 wall_sec=522.70 rate=103697 rec/s
+--- Kafka End Offsets & Spark Structured Streaming Progress Metrics ---
+wikimedia.pageviews.raw:0:6777854
+wikimedia.pageviews.raw:1:6793058
+wikimedia.pageviews.raw:2:6764995
+wikimedia.pageviews.raw:3:6778903
+wikimedia.pageviews.raw:4:6785762
+wikimedia.pageviews.raw:5:6781425
+wikimedia.pageviews.raw:6:6750304
+wikimedia.pageviews.raw:7:6770440
+=== [06:21:46Z] Exp 4 Run: speedup=0 (0=max-throughput) ===
+2026-12-14 06:30:20,057 [INFO] Replay finished: total_records=54202741 wall_sec=512.75 rate=105711 rec/s
+--- Kafka End Offsets & Spark Structured Streaming Progress Metrics ---
+wikimedia.pageviews.raw:0:6777854
+wikimedia.pageviews.raw:1:6793058
+wikimedia.pageviews.raw:2:6764995
+wikimedia.pageviews.raw:3:6778903
+wikimedia.pageviews.raw:4:6785762
+wikimedia.pageviews.raw:5:6781425
+wikimedia.pageviews.raw:6:6750304
+wikimedia.pageviews.raw:7:6770440
+2026-12-14 06:30:47,086 [INFO] [Q1-ProjectTraffic] Batch 2 committed (version_ts=1884531503136770).

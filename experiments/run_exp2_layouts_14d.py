@@ -24,6 +24,14 @@ from src.processing.batch_bronze_to_silver_daily import ensure_silver_table
 from src.processing.spark_session_factory import build_lakehouse_spark
 
 
+def safe_drop_table(spark: SparkSession, tbl: str) -> None:
+    """Drop table without client-side PURGE to avoid Lakekeeper v0.15 S3V4RestSigner race."""
+    try:
+        spark.sql(f"DROP TABLE IF EXISTS {tbl}")
+    except Exception as exc:
+        print(f"WARN: DROP TABLE {tbl} raised (non-fatal): {exc}")
+
+
 def benchmark_table(
     spark: SparkSession,
     tbl: str,
@@ -91,12 +99,12 @@ def main() -> int:
 
     # Step 1 (Sequential): Benchmark Layout B write time & drop scratch table BEFORE creating Layout A
     layout_b_bench = "lakehouse.silver.exp2_layout_b_bench"
-    spark.sql(f"DROP TABLE IF EXISTS {layout_b_bench} PURGE")
+    safe_drop_table(spark, layout_b_bench)
     ensure_silver_table(spark, layout_b_bench, layout="daily_lang")
     t_b = time.perf_counter()
     slice_df.repartition(16, "event_date", "lang").sortWithinPartitions("lang", "page_title").writeTo(layout_b_bench).append()
     layout_b_write_sec = round(time.perf_counter() - t_b, 2)
-    spark.sql(f"DROP TABLE IF EXISTS {layout_b_bench} PURGE")
+    safe_drop_table(spark, layout_b_bench)
 
     layout_b_metrics = benchmark_table(
         spark,
@@ -105,15 +113,15 @@ def main() -> int:
         queries,
     )
 
-    # Step 2 (Sequential): Create Layout A (monthly, unsorted), benchmark, and immediately DROP PURGE
-    spark.sql(f"DROP TABLE IF EXISTS {args.layout_a_table} PURGE")
+    # Step 2 (Sequential): Create Layout A (monthly, unsorted), benchmark, and immediately DROP
+    safe_drop_table(spark, args.layout_a_table)
     ensure_silver_table(spark, args.layout_a_table, layout="monthly")
     t_a = time.perf_counter()
     slice_df.writeTo(args.layout_a_table).append()
     layout_a_write_sec = round(time.perf_counter() - t_a, 2)
 
     layout_a_metrics = benchmark_table(spark, args.layout_a_table, "1=1", queries)
-    spark.sql(f"DROP TABLE IF EXISTS {args.layout_a_table} PURGE")
+    safe_drop_table(spark, args.layout_a_table)
 
     results = {
         "window": [args.start_date, args.end_date],

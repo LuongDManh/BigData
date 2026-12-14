@@ -35,6 +35,7 @@ from src.processing.common_transforms import (
     compute_growth_ratio,
     pivot_page_hourly_views,
 )
+from src.processing.clickhouse_writer import write_df_to_clickhouse
 from src.processing.constants import min_recurring_active_hours
 from src.processing.spark_session_factory import build_lakehouse_spark
 
@@ -429,53 +430,65 @@ def export_batch_to_clickhouse_idempotent(
         time_filter = F.col("event_hour") < F.to_timestamp(F.lit(cutoff_ts))
 
     # 1. Tier-1 (100% unfiltered views)
-    project_traffic.filter(time_filter).select(
-        "event_hour", "lang", "access_type", "total_views", "active_pages"
-    ).write.jdbc(jdbc_url, "serving.batch_project_traffic_hourly", mode="append", properties=props)
+    write_df_to_clickhouse(
+        project_traffic.filter(time_filter).select(
+            "event_hour", "lang", "access_type", "total_views", "active_pages"
+        ),
+        "serving.batch_project_traffic_hourly",
+    )
 
     # 2. Tier-2 (exact SinkPredicate)
     filtered_slice = apply_sink_filter(pivoted_df.filter(time_filter))
-    filtered_slice.join(
-        hourly_att.select("event_hour", "lang", "page_title", "z_diurnal"),
-        on=["event_hour", "lang", "page_title"],
-        how="left",
-    ).select(
-        "event_hour",
-        "lang",
-        "page_title",
-        "desktop_views",
-        "mobile_views",
-        "total_views",
-        F.coalesce(F.col("z_diurnal"), F.lit(0.0)).cast("float").alias("z_score"),
-    ).write.jdbc(jdbc_url, "serving.batch_pageviews_filtered", mode="append", properties=props)
+    write_df_to_clickhouse(
+        filtered_slice.join(
+            hourly_att.select("event_hour", "lang", "page_title", "z_diurnal"),
+            on=["event_hour", "lang", "page_title"],
+            how="left",
+        ).select(
+            "event_hour",
+            "lang",
+            "page_title",
+            "desktop_views",
+            "mobile_views",
+            "total_views",
+            F.coalesce(F.col("z_diurnal"), F.lit(0.0)).cast("float").alias("z_score"),
+        ),
+        "serving.batch_pageviews_filtered",
+    )
 
     # 3. Export classified attention profiles (populates Grafana Panel 7)
     ch.command("TRUNCATE TABLE serving.page_attention_profiles")
-    profiles.select(
-        "lang",
-        "page_title",
-        "attention_class",
-        F.col("peak_z_diurnal").cast("float"),
-        F.col("peak_growth_ratio").cast("float"),
-        F.col("peak_hourly_views").cast("bigint"),
-        F.col("hours_above_z2").cast("int"),
-        F.col("days_above_z2").cast("int"),
-        F.col("total_excess_views").cast("double"),
-        F.col("acf_24h").cast("float"),
-        F.col("acf_168h").cast("float"),
-    ).write.jdbc(jdbc_url, "serving.page_attention_profiles", mode="append", properties=props)
+    write_df_to_clickhouse(
+        profiles.select(
+            "lang",
+            "page_title",
+            "attention_class",
+            F.col("peak_z_diurnal").cast("float"),
+            F.col("peak_growth_ratio").cast("float"),
+            F.col("peak_hourly_views").cast("bigint"),
+            F.col("hours_above_z2").cast("int"),
+            F.col("days_above_z2").cast("int"),
+            F.col("total_excess_views").cast("double"),
+            F.col("acf_24h").cast("float"),
+            F.col("acf_168h").cast("float"),
+        ),
+        "serving.page_attention_profiles",
+    )
 
     # 4. Export Top-50k Long-tail CCDF distribution per language (< 5 MB)
     if longtail_df is not None:
         ch.command("TRUNCATE TABLE serving.longtail_distribution")
-        longtail_df.filter(F.col("rank") <= 50000).select(
-            "lang", "page_title", "rank", "total_views", "cum_share"
-        ).write.jdbc(jdbc_url, "serving.longtail_distribution", mode="append", properties=props)
+        write_df_to_clickhouse(
+            longtail_df.filter(F.col("rank") <= 50000).select(
+                "lang", "page_title", "rank", "total_views", "cum_share"
+            ),
+            "serving.longtail_distribution",
+        )
 
     # 5. Optional Stretch Goal: multilingual correlations
     if multilingual_df is not None:
         ch.command("TRUNCATE TABLE serving.multilingual_correlations")
-        multilingual_df.write.jdbc(jdbc_url, "serving.multilingual_correlations", mode="append", properties=props)
+        write_df_to_clickhouse(multilingual_df, "serving.multilingual_correlations")
 
     # 5. Advance Lambda boundary T atomically after all writes succeed
     ch.command(

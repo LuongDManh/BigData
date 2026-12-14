@@ -1,0 +1,1449 @@
+master: seaweedfs-master-0.bdsp.svc.cluster.local:9333 filer: 10.128.0.3:8888
+> > using master default replica placement "010" for EC volumes
+collect volumes quiet for: 60 seconds and 95.0% full
+markVolumeReadonly 18 on 10.128.0.2:8082 ...
+generateEcShards bronze 18 on 10.128.0.2:8082 ...
+deleted volume 18 from 10.128.0.2:8082
+mount 18.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.2:8082
+markVolumeReadonly 24 on 10.128.0.3:8082 ...
+generateEcShards bronze 24 on 10.128.0.3:8082 ...
+deleted volume 24 from 10.128.0.3:8082
+mount 24.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.3:8082
+markVolumeReadonly 21 on 10.128.0.5:8082 ...
+generateEcShards bronze 21 on 10.128.0.5:8082 ...
+deleted volume 21 from 10.128.0.5:8082
+mount 21.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.5:8082
+markVolumeReadonly 25 on 10.128.0.5:8082 ...
+generateEcShards bronze 25 on 10.128.0.5:8082 ...
+deleted volume 25 from 10.128.0.5:8082
+mount 25.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.5:8082
+markVolumeReadonly 15 on 10.128.0.7:8082 ...
+generateEcShards bronze 15 on 10.128.0.7:8082 ...
+deleted volume 15 from 10.128.0.7:8082
+mount 15.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.7:8082
+markVolumeReadonly 22 on 10.128.0.6:8082 ...
+generateEcShards bronze 22 on 10.128.0.6:8082 ...
+deleted volume 22 from 10.128.0.6:8082
+mount 22.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.6:8082
+markVolumeReadonly 19 on 10.128.0.6:8082 ...
+generateEcShards bronze 19 on 10.128.0.6:8082 ...
+deleted volume 19 from 10.128.0.6:8082
+mount 19.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.6:8082
+markVolumeReadonly 7 on 10.128.0.3:8082 ...
+generateEcShards bronze 7 on 10.128.0.3:8082 ...
+deleted volume 7 from 10.128.0.3:8082
+mount 7.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.3:8082
+markVolumeReadonly 12 on 10.128.0.4:8082 ...
+generateEcShards bronze 12 on 10.128.0.4:8082 ...
+deleted volume 12 from 10.128.0.4:8082
+mount 12.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.4:8082
+markVolumeReadonly 14 on 10.128.0.4:8082 ...
+generateEcShards bronze 14 on 10.128.0.4:8082 ...
+deleted volume 14 from 10.128.0.4:8082
+mount 14.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.4:8082
+markVolumeReadonly 17 on 10.128.0.5:8082 ...
+generateEcShards bronze 17 on 10.128.0.5:8082 ...
+deleted volume 17 from 10.128.0.5:8082
+mount 17.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.5:8082
+markVolumeReadonly 27 on 10.128.0.7:8082 ...
+generateEcShards bronze 27 on 10.128.0.7:8082 ...
+deleted volume 27 from 10.128.0.7:8082
+mount 27.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.7:8082
+markVolumeReadonly 16 on 10.128.0.2:8082 ...
+generateEcShards bronze 16 on 10.128.0.2:8082 ...
+deleted volume 16 from 10.128.0.2:8082
+mount 16.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.2:8082
+markVolumeReadonly 26 on 10.128.0.5:8082 ...
+generateEcShards bronze 26 on 10.128.0.5:8082 ...
+deleted volume 26 from 10.128.0.5:8082
+mount 26.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.5:8082
+markVolumeReadonly 13 on 10.128.0.5:8082 ...
+generateEcShards bronze 13 on 10.128.0.5:8082 ...
+deleted volume 13 from 10.128.0.5:8082
+mount 13.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.5:8082
+markVolumeReadonly 8 on 10.128.0.7:8082 ...
+generateEcShards bronze 8 on 10.128.0.7:8082 ...
+deleted volume 8 from 10.128.0.7:8082
+mount 8.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.7:8082
+markVolumeReadonly 23 on 10.128.0.2:8082 ...
+generateEcShards bronze 23 on 10.128.0.2:8082 ...
+deleted volume 23 from 10.128.0.2:8082
+mount 23.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.2:8082
+markVolumeReadonly 9 on 10.128.0.7:8082 ...
+generateEcShards bronze 9 on 10.128.0.7:8082 ...
+deleted volume 9 from 10.128.0.7:8082
+mount 9.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.7:8082
+markVolumeReadonly 28 on 10.128.0.6:8082 ...
+generateEcShards bronze 28 on 10.128.0.6:8082 ...
+deleted volume 28 from 10.128.0.6:8082
+mount 28.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.6:8082
+markVolumeReadonly 20 on 10.128.0.2:8082 ...
+generateEcShards bronze 20 on 10.128.0.2:8082 ...
+deleted volume 20 from 10.128.0.2:8082
+mount 20.[0 1 2 3 4 5 6 7 8 9 10 11 12 13] on 10.128.0.2:8082
+balanceEcVolumes bronze
+10.128.0.5:8082 moves ec shard 13.7 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 13.6 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 13.1 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 13.8 to 10.128.0.7:8082
+ec shard 13.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 13.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 13.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 13.3 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 13.2 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 8.7 to 10.128.0.2:8082
+10.128.0.7:8082 moves ec shard 8.8 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 8.0 to 10.128.0.3:8082
+10.128.0.7:8082 moves ec shard 8.2 to 10.128.0.4:8082
+ec shard 8.4 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 8.3 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 8.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 8.6 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 8.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.4:8082 moves ec shard 12.2 to 10.128.0.3:8082
+10.128.0.4:8082 moves ec shard 12.6 to 10.128.0.7:8082
+10.128.0.4:8082 moves ec shard 12.1 to 10.128.0.2:8082
+10.128.0.4:8082 moves ec shard 12.4 to 10.128.0.6:8082
+ec shard 12.8 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 12.0 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 12.3 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 12.5 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 12.7 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 26.1 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 26.6 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 26.5 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 26.8 to 10.128.0.2:8082
+ec shard 26.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.3 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 26.2 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.3:8082 moves ec shard 7.6 to 10.128.0.6:8082
+10.128.0.3:8082 moves ec shard 7.2 to 10.128.0.5:8082
+10.128.0.3:8082 moves ec shard 7.1 to 10.128.0.7:8082
+10.128.0.3:8082 moves ec shard 7.0 to 10.128.0.4:8082
+ec shard 7.4 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.7 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.3 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.5 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.8 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 moves ec shard 22.7 to 10.128.0.3:8082
+10.128.0.6:8082 moves ec shard 22.8 to 10.128.0.4:8082
+10.128.0.6:8082 moves ec shard 22.5 to 10.128.0.2:8082
+10.128.0.6:8082 moves ec shard 22.0 to 10.128.0.5:8082
+ec shard 22.1 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 22.2 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 22.4 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 22.6 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 22.3 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 23.2 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 23.1 to 10.128.0.4:8082
+10.128.0.2:8082 moves ec shard 23.3 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 23.6 to 10.128.0.7:8082
+ec shard 23.0 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.4 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.5 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.8 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 18.6 to 10.128.0.4:8082
+10.128.0.2:8082 moves ec shard 18.8 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 18.0 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 18.2 to 10.128.0.6:8082
+ec shard 18.5 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.3 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.1 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.4 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 16.5 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 16.2 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 16.3 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 16.4 to 10.128.0.4:8082
+ec shard 16.1 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.8 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.6 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.0 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 20.0 to 10.128.0.4:8082
+10.128.0.2:8082 moves ec shard 20.4 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 20.7 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 20.8 to 10.128.0.5:8082
+ec shard 20.2 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.1 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.3 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.5 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.6 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.4:8082 moves ec shard 14.8 to 10.128.0.2:8082
+10.128.0.4:8082 moves ec shard 14.0 to 10.128.0.7:8082
+10.128.0.4:8082 moves ec shard 14.4 to 10.128.0.3:8082
+10.128.0.4:8082 moves ec shard 14.7 to 10.128.0.6:8082
+ec shard 14.2 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.3 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.6 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 14.1 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.5 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 15.2 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 15.3 to 10.128.0.2:8082
+10.128.0.7:8082 moves ec shard 15.7 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 25.1 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 25.2 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 25.3 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 25.5 to 10.128.0.6:8082
+10.128.0.7:8082 moves ec shard 15.4 to 10.128.0.5:8082
+ec shard 25.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 25.8 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 25.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 25.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 25.6 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 9.7 to 10.128.0.2:8082
+10.128.0.7:8082 moves ec shard 9.4 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 9.6 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 9.2 to 10.128.0.3:8082
+ec shard 9.3 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 9.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.0 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 27.4 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 27.6 to 10.128.0.3:8082
+10.128.0.7:8082 moves ec shard 27.2 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 27.0 to 10.128.0.2:8082
+ec shard 27.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.3 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 27.7 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 21.5 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 21.7 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 21.8 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 21.3 to 10.128.0.2:8082
+ec shard 21.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 21.2 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.6 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.1 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 17.8 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 17.3 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 17.7 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 17.4 to 10.128.0.2:8082
+ec shard 17.6 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 17.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 17.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.1 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.2 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.3:8082 moves ec shard 24.1 to 10.128.0.4:8082
+10.128.0.3:8082 moves ec shard 24.3 to 10.128.0.7:8082
+10.128.0.3:8082 moves ec shard 24.4 to 10.128.0.6:8082
+10.128.0.3:8082 moves ec shard 24.2 to 10.128.0.5:8082
+ec shard 24.0 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.5 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.7 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.6 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.8 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 moves ec shard 28.4 to 10.128.0.5:8082
+10.128.0.6:8082 moves ec shard 28.5 to 10.128.0.3:8082
+10.128.0.6:8082 moves ec shard 28.7 to 10.128.0.4:8082
+10.128.0.6:8082 moves ec shard 28.0 to 10.128.0.2:8082
+ec shard 28.2 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.8 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.1 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.6 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.3 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.0 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.6 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 moves ec shard 19.0 to 10.128.0.5:8082
+10.128.0.6:8082 moves ec shard 19.5 to 10.128.0.3:8082
+10.128.0.6:8082 moves ec shard 19.4 to 10.128.0.4:8082
+10.128.0.6:8082 moves ec shard 19.2 to 10.128.0.2:8082
+ec shard 19.3 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.7 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.1 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.6 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.8 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 has 2 overlimit, moving ec shard 22.9
+10.128.0.6:8082 moves ec shard 22.9 to 10.128.0.7:8082
+10.128.0.6:8082 has 1 overlimit, moving ec shard 22.10
+WARNING: Could not find suitable taget node for 22.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.4:8082 has 2 overlimit, moving ec shard 14.9
+10.128.0.4:8082 moves ec shard 14.9 to 10.128.0.5:8082
+10.128.0.4:8082 has 1 overlimit, moving ec shard 14.10
+WARNING: Could not find suitable taget node for 14.10:
+  Skipped 10.128.0.5:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 9.9
+10.128.0.7:8082 moves ec shard 9.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 9.10
+WARNING: Could not find suitable taget node for 9.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 23.9
+10.128.0.2:8082 moves ec shard 23.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 23.10
+WARNING: Could not find suitable taget node for 23.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 8.9
+10.128.0.7:8082 moves ec shard 8.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 8.10
+WARNING: Could not find suitable taget node for 8.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.6:8082 has 2 overlimit, moving ec shard 19.9
+10.128.0.6:8082 moves ec shard 19.9 to 10.128.0.7:8082
+10.128.0.6:8082 has 1 overlimit, moving ec shard 19.10
+WARNING: Could not find suitable taget node for 19.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 18.9
+10.128.0.2:8082 moves ec shard 18.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 18.10
+WARNING: Could not find suitable taget node for 18.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.3:8082 has 2 overlimit, moving ec shard 24.9
+10.128.0.3:8082 moves ec shard 24.9 to 10.128.0.2:8082
+10.128.0.3:8082 has 1 overlimit, moving ec shard 24.10
+WARNING: Could not find suitable taget node for 24.10:
+  Skipped 10.128.0.2:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 13.9
+10.128.0.5:8082 moves ec shard 13.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 13.10
+WARNING: Could not find suitable taget node for 13.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.4:8082 has 2 overlimit, moving ec shard 12.9
+10.128.0.4:8082 moves ec shard 12.9 to 10.128.0.5:8082
+10.128.0.4:8082 has 1 overlimit, moving ec shard 12.10
+WARNING: Could not find suitable taget node for 12.10:
+  Skipped 10.128.0.5:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 25.9
+10.128.0.5:8082 moves ec shard 25.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 25.10
+WARNING: Could not find suitable taget node for 25.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.6:8082 has 2 overlimit, moving ec shard 28.9
+10.128.0.6:8082 moves ec shard 28.9 to 10.128.0.7:8082
+10.128.0.6:8082 has 1 overlimit, moving ec shard 28.10
+WARNING: Could not find suitable taget node for 28.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.3:8082 has 2 overlimit, moving ec shard 7.9
+10.128.0.3:8082 moves ec shard 7.9 to 10.128.0.2:8082
+10.128.0.3:8082 has 1 overlimit, moving ec shard 7.10
+WARNING: Could not find suitable taget node for 7.10:
+  Skipped 10.128.0.2:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 26.9
+10.128.0.5:8082 moves ec shard 26.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 26.10
+WARNING: Could not find suitable taget node for 26.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 15.9
+10.128.0.7:8082 moves ec shard 15.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 15.10
+WARNING: Could not find suitable taget node for 15.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 27.9
+10.128.0.7:8082 moves ec shard 27.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 27.10
+WARNING: Could not find suitable taget node for 27.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 21.9
+10.128.0.5:8082 moves ec shard 21.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 21.10
+WARNING: Could not find suitable taget node for 21.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 17.9
+10.128.0.5:8082 moves ec shard 17.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 17.10
+WARNING: Could not find suitable taget node for 17.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 16.9
+10.128.0.2:8082 moves ec shard 16.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 16.10
+WARNING: Could not find suitable taget node for 16.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 20.9
+10.128.0.2:8082 moves ec shard 20.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 20.10
+WARNING: Could not find suitable taget node for 20.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+> Running in simulation mode. Use "-force" option to apply the changes.
+balanceEcVolumes collections 1
+using master default replica placement "010" for EC volumes
+balanceEcVolumes bronze
+10.128.0.3:8082 moves ec shard 7.8 to 10.128.0.4:8082
+10.128.0.5:8082 moves ec shard 26.1 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 26.3 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 26.6 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 26.0 to 10.128.0.7:8082
+10.128.0.6:8082 moves ec shard 19.5 to 10.128.0.5:8082
+10.128.0.6:8082 moves ec shard 19.7 to 10.128.0.2:8082
+10.128.0.6:8082 moves ec shard 19.0 to 10.128.0.3:8082
+10.128.0.6:8082 moves ec shard 19.3 to 10.128.0.4:8082
+ec shard 19.8 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 19.2 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 19.4 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.1 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 19.6 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 21.2 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 21.6 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 21.5 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 21.1 to 10.128.0.6:8082
+ec shard 21.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.8 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.3 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 21.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 13.6 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 13.2 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 13.3 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 13.4 to 10.128.0.3:8082
+ec shard 13.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 13.1 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 13.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 13.8 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 13.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 20.6 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 20.7 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 20.8 to 10.128.0.4:8082
+10.128.0.2:8082 moves ec shard 20.1 to 10.128.0.6:8082
+ec shard 20.2 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.4 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 20.5 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 20.0 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 20.3 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 8.6 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 8.5 to 10.128.0.2:8082
+10.128.0.7:8082 moves ec shard 8.7 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 8.2 to 10.128.0.3:8082
+ec shard 8.4 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 8.3 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 8.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 8.0 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 8.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 9.0 to 10.128.0.3:8082
+10.128.0.7:8082 moves ec shard 9.7 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 9.3 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 9.4 to 10.128.0.2:8082
+ec shard 9.2 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.6 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 9.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 18.1 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 18.0 to 10.128.0.4:8082
+10.128.0.2:8082 moves ec shard 18.8 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 18.4 to 10.128.0.5:8082
+ec shard 18.5 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.2 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 18.3 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 18.6 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 18.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 25.6 to 10.128.0.3:8082
+10.128.0.5:8082 moves ec shard 25.2 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 25.3 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 25.4 to 10.128.0.7:8082
+ec shard 25.1 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 25.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 25.8 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 25.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 25.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.3:8082 moves ec shard 24.2 to 10.128.0.6:8082
+10.128.0.3:8082 moves ec shard 24.3 to 10.128.0.5:8082
+10.128.0.3:8082 moves ec shard 24.5 to 10.128.0.4:8082
+10.128.0.3:8082 moves ec shard 24.0 to 10.128.0.7:8082
+ec shard 24.4 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 24.6 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.8 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.1 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 24.7 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 23.5 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 23.6 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 23.2 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 23.0 to 10.128.0.4:8082
+ec shard 23.1 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.3 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.4 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 23.8 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 27.8 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 27.5 to 10.128.0.2:8082
+10.128.0.7:8082 moves ec shard 27.7 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 27.4 to 10.128.0.3:8082
+ec shard 27.6 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.0 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.2 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 27.3 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.3:8082 moves ec shard 7.4 to 10.128.0.6:8082
+10.128.0.3:8082 moves ec shard 7.0 to 10.128.0.7:8082
+10.128.0.3:8082 moves ec shard 7.2 to 10.128.0.5:8082
+ec shard 7.3 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.7 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.1 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.5 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 7.6 at 10.128.0.3:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.4:8082 moves ec shard 14.5 to 10.128.0.6:8082
+10.128.0.4:8082 moves ec shard 14.7 to 10.128.0.2:8082
+10.128.0.4:8082 moves ec shard 14.0 to 10.128.0.7:8082
+10.128.0.4:8082 moves ec shard 14.1 to 10.128.0.3:8082
+ec shard 14.4 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 14.6 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.2 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.3 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 14.8 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 moves ec shard 15.6 to 10.128.0.3:8082
+10.128.0.7:8082 moves ec shard 15.3 to 10.128.0.4:8082
+10.128.0.7:8082 moves ec shard 15.7 to 10.128.0.5:8082
+10.128.0.7:8082 moves ec shard 15.2 to 10.128.0.2:8082
+ec shard 15.4 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.5 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.8 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.0 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 15.1 at 10.128.0.7:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.4:8082 moves ec shard 12.1 to 10.128.0.6:8082
+10.128.0.4:8082 moves ec shard 12.2 to 10.128.0.2:8082
+10.128.0.4:8082 moves ec shard 12.4 to 10.128.0.7:8082
+10.128.0.4:8082 moves ec shard 12.5 to 10.128.0.3:8082
+ec shard 12.8 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 12.3 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 12.0 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 12.6 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 12.7 at 10.128.0.4:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.5:8082 moves ec shard 17.6 to 10.128.0.7:8082
+10.128.0.5:8082 moves ec shard 17.8 to 10.128.0.2:8082
+10.128.0.5:8082 moves ec shard 17.3 to 10.128.0.6:8082
+10.128.0.5:8082 moves ec shard 17.2 to 10.128.0.3:8082
+ec shard 17.1 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.0 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 17.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 moves ec shard 28.1 to 10.128.0.3:8082
+10.128.0.6:8082 moves ec shard 28.7 to 10.128.0.4:8082
+10.128.0.6:8082 moves ec shard 28.8 to 10.128.0.2:8082
+10.128.0.6:8082 moves ec shard 28.2 to 10.128.0.5:8082
+ec shard 28.3 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.5 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.0 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 28.4 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 28.6 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.6:8082 moves ec shard 22.6 to 10.128.0.5:8082
+10.128.0.6:8082 moves ec shard 22.0 to 10.128.0.2:8082
+10.128.0.6:8082 moves ec shard 22.4 to 10.128.0.4:8082
+10.128.0.6:8082 moves ec shard 22.7 to 10.128.0.3:8082
+ec shard 22.1 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 22.3 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 22.5 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 22.2 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+
+ec shard 22.8 at 10.128.0.6:8082 can not find a destination rack:
+  Skipped zone-c because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+
+ec shard 26.4 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.2 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.5 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.7 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+ec shard 26.8 at 10.128.0.5:8082 can not find a destination rack:
+  Skipped zone-a because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 10 > replica placement limit for other racks (1)
+
+10.128.0.2:8082 moves ec shard 16.5 to 10.128.0.5:8082
+10.128.0.2:8082 moves ec shard 16.0 to 10.128.0.7:8082
+10.128.0.2:8082 moves ec shard 16.3 to 10.128.0.6:8082
+10.128.0.2:8082 moves ec shard 16.6 to 10.128.0.4:8082
+ec shard 16.7 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+
+ec shard 16.1 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.4 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.8 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+ec shard 16.2 at 10.128.0.2:8082 can not find a destination rack:
+  Skipped zone-a because shards 10 > replica placement limit for other racks (1)
+  Skipped zone-c because shards 2 > replica placement limit for other racks (1)
+  Skipped zone-b because shards 2 > replica placement limit for other racks (1)
+
+10.128.0.7:8082 has 2 overlimit, moving ec shard 9.9
+10.128.0.7:8082 moves ec shard 9.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 9.10
+WARNING: Could not find suitable taget node for 9.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 25.9
+10.128.0.5:8082 moves ec shard 25.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 25.10
+WARNING: Could not find suitable taget node for 25.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 15.9
+10.128.0.7:8082 moves ec shard 15.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 15.10
+WARNING: Could not find suitable taget node for 15.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 13.9
+10.128.0.5:8082 moves ec shard 13.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 13.10
+WARNING: Could not find suitable taget node for 13.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.4:8082 has 2 overlimit, moving ec shard 14.9
+10.128.0.4:8082 moves ec shard 14.9 to 10.128.0.5:8082
+10.128.0.4:8082 has 1 overlimit, moving ec shard 14.10
+WARNING: Could not find suitable taget node for 14.10:
+  Skipped 10.128.0.5:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 17.9
+10.128.0.5:8082 moves ec shard 17.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 17.10
+WARNING: Could not find suitable taget node for 17.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 20.9
+10.128.0.2:8082 moves ec shard 20.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 20.10
+WARNING: Could not find suitable taget node for 20.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 18.9
+10.128.0.2:8082 moves ec shard 18.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 18.10
+WARNING: Could not find suitable taget node for 18.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 16.9
+10.128.0.2:8082 moves ec shard 16.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 16.10
+WARNING: Could not find suitable taget node for 16.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.3:8082 has 2 overlimit, moving ec shard 24.9
+10.128.0.3:8082 moves ec shard 24.9 to 10.128.0.2:8082
+10.128.0.3:8082 has 1 overlimit, moving ec shard 24.10
+WARNING: Could not find suitable taget node for 24.10:
+  Skipped 10.128.0.2:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 21.9
+10.128.0.5:8082 moves ec shard 21.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 21.10
+WARNING: Could not find suitable taget node for 21.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 27.9
+10.128.0.7:8082 moves ec shard 27.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 27.10
+WARNING: Could not find suitable taget node for 27.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.6:8082 has 2 overlimit, moving ec shard 28.9
+10.128.0.6:8082 has 2 overlimit, moving ec shard 19.9
+10.128.0.6:8082 moves ec shard 19.9 to 10.128.0.7:8082
+10.128.0.6:8082 has 2 overlimit, moving ec shard 22.9
+10.128.0.6:8082 has 1 overlimit, moving ec shard 19.10
+10.128.0.6:8082 moves ec shard 22.9 to 10.128.0.7:8082
+WARNING: Could not find suitable taget node for 19.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.6:8082 has 1 overlimit, moving ec shard 22.10
+WARNING: Could not find suitable taget node for 22.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.2:8082 has 2 overlimit, moving ec shard 23.9
+10.128.0.2:8082 moves ec shard 23.9 to 10.128.0.3:8082
+10.128.0.2:8082 has 1 overlimit, moving ec shard 23.10
+WARNING: Could not find suitable taget node for 23.10:
+  Skipped 10.128.0.3:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.4:8082 has 2 overlimit, moving ec shard 12.9
+10.128.0.4:8082 moves ec shard 12.9 to 10.128.0.5:8082
+10.128.0.4:8082 has 1 overlimit, moving ec shard 12.10
+WARNING: Could not find suitable taget node for 12.10:
+  Skipped 10.128.0.5:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.3:8082 has 2 overlimit, moving ec shard 7.9
+10.128.0.3:8082 moves ec shard 7.9 to 10.128.0.2:8082
+10.128.0.3:8082 has 1 overlimit, moving ec shard 7.10
+WARNING: Could not find suitable taget node for 7.10:
+  Skipped 10.128.0.2:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.5:8082 has 2 overlimit, moving ec shard 26.9
+10.128.0.5:8082 moves ec shard 26.9 to 10.128.0.4:8082
+10.128.0.5:8082 has 1 overlimit, moving ec shard 26.10
+WARNING: Could not find suitable taget node for 26.10:
+  Skipped 10.128.0.4:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.7:8082 has 2 overlimit, moving ec shard 8.9
+10.128.0.7:8082 moves ec shard 8.9 to 10.128.0.6:8082
+10.128.0.7:8082 has 1 overlimit, moving ec shard 8.10
+WARNING: Could not find suitable taget node for 8.10:
+  Skipped 10.128.0.6:8082 because shards 1 > replica placement limit for the rack (0)
+10.128.0.6:8082 moves ec shard 28.9 to 10.128.0.7:8082
+10.128.0.6:8082 has 1 overlimit, moving ec shard 28.10
+WARNING: Could not find suitable taget node for 28.10:
+  Skipped 10.128.0.7:8082 because shards 1 > replica placement limit for the rack (0)
+> > 

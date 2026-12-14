@@ -1,0 +1,7 @@
+batch_daily_page_rollup	3.66 million	78.80 MiB
+batch_pageviews_filtered	13.51 million	338.39 MiB
+batch_project_traffic_hourly	4.90 thousand	86.67 KiB
+lambda_cutoff_control	1.00	387.00 B
+longtail_distribution	100.00 thousand	2.82 MiB
+page_attention_profiles	217.72 thousand	9.40 MiB
+speed_project_traffic_hourly	66.00	3.70 KiB

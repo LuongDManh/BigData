@@ -7,6 +7,8 @@ set -euo pipefail
 
 OUT_CSV="${1:-experiments/results/exp3_batch_scaleout.csv}"
 REPEATS="${2:-3}"
+START_DATE="${3:-2024-09-01}"
+END_DATE="${4:-2024-09-07}"
 mkdir -p "$(dirname "${OUT_CSV}")"
 
 echo "Stopping Spark Streaming Driver for clean Batch benchmark..."
@@ -33,19 +35,19 @@ for WORKERS in 1 2 4; do
       --total-executor-cores $((WORKERS * 2)) \
       --conf spark.sql.shuffle.partitions=16 \
       /opt/bdsp/src/processing/batch_bronze_to_silver_daily.py \
-      --start-date 2024-09-01 \
-      --end-date 2024-09-07 \
+      --start-date "${START_DATE}" \
+      --end-date "${END_DATE}" \
       --batch-days 7 \
       --table lakehouse.silver.exp3_scaleout_scratch
     T1=$(date +%s)
     ELAPSED=$((T1 - T0))
-    echo "${WORKERS},${RUN},2024-09-01,2024-09-07,${ELAPSED}" | tee -a "${OUT_CSV}"
+    echo "${WORKERS},${RUN},${START_DATE},${END_DATE},${ELAPSED}" | tee -a "${OUT_CSV}"
   done
 done
 
 echo "Cleaning up temporary table lakehouse.silver.exp3_scaleout_scratch..."
 kubectl -n bdsp exec deploy/spark-batch-runner -- python3 -c \
-  "from src.processing.spark_session_factory import build_lakehouse_spark; s = build_lakehouse_spark('Exp3-Cleanup'); s.sql('DROP TABLE IF EXISTS lakehouse.silver.exp3_scaleout_scratch PURGE'); s.stop()"
+  "from src.processing.spark_session_factory import build_lakehouse_spark; s = build_lakehouse_spark('Exp3-Cleanup'); s.sql('DROP TABLE IF EXISTS lakehouse.silver.exp3_scaleout_scratch'); s.stop()" || true
 
 echo "Done! Exp 3 raw timings saved to ${OUT_CSV}. Summary (Median, IQR, Speedup, Efficiency):"
 python3 - "${OUT_CSV}" <<'PY'

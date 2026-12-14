@@ -23,6 +23,7 @@ import time
 
 from pyspark.sql import DataFrame, functions as F
 
+from src.processing.clickhouse_writer import write_df_to_clickhouse
 from src.processing.common_transforms import (
     apply_sink_filter,
     clean_parsed_pageviews,
@@ -116,7 +117,7 @@ def main() -> int:
             return
         v_ts = make_version_ts(batch_id)
         out = batch_df.withColumn("version_ts", F.lit(v_ts).cast("bigint"))
-        out.write.jdbc(jdbc_url, "serving.speed_project_traffic_hourly", mode="append", properties=jdbc_props)
+        write_df_to_clickhouse(out, "serving.speed_project_traffic_hourly")
         logger.info("[Q1-ProjectTraffic] Batch %d committed (version_ts=%d).", batch_id, v_ts)
 
     q1 = (
@@ -164,7 +165,7 @@ def main() -> int:
                 F.lit(v_ts).cast("bigint").alias("version_ts"),
             )
         )
-        scored.write.jdbc(jdbc_url, "serving.speed_pageviews_filtered", mode="append", properties=jdbc_props)
+        write_df_to_clickhouse(scored, "serving.speed_pageviews_filtered")
         logger.info("[Q2-FilteredPages] Batch %d committed (version_ts=%d).", batch_id, v_ts)
 
     q2 = (
